@@ -602,8 +602,10 @@ def ground():
 
 
 # The turned base, from the collar that holds the glass to the foot: (radius, height above the table).
-BASE = [(3.62, 3.95), (3.86, 4.0), (4.02, 3.9), (4.06, 3.72), (3.98, 3.58), (4.02, 3.46), (4.2, 3.34), (4.42, 3.05), (4.58, 2.6),
-        (4.68, 2.05), (4.74, 1.5), (4.72, 1.2), (4.86, 1.12), (5.12, 1.02), (5.26, .82), (5.28, .55), (5.2, .32), (5.24, .2), (5.2, 0), (4.7, 0), (0, .02)]
+# It is low, to leave the screen to the glass.
+LOW = .72
+BASE = [(radius, height * LOW) for radius, height in [(3.62, 3.95), (3.86, 4.0), (4.02, 3.9), (4.06, 3.72), (3.98, 3.58), (4.02, 3.46), (4.2, 3.34), (4.42, 3.05), (4.58, 2.6),
+        (4.68, 2.05), (4.74, 1.5), (4.72, 1.2), (4.86, 1.12), (5.12, 1.02), (5.26, .82), (5.28, .55), (5.2, .32), (5.24, .2), (5.2, 0), (4.7, 0), (0, .02)]]
 
 
 def base(kind):
@@ -640,18 +642,18 @@ def base(kind):
         turn = index * math.pi / 4 - math.pi / 2
         for arm in range(6):
             a = arm * math.pi / 3
-            tips = [(0, 0), (math.cos(a) * .8, math.sin(a) * .8)]
-            twigs = [((math.cos(a) * .45, math.sin(a) * .45), (math.cos(a) * .45 + math.cos(a + s * .95) * .3, math.sin(a) * .45 + math.sin(a + s * .95) * .3)) for s in (-1, 1)]
+            tips = [(0, 0), (math.cos(a) * .62, math.sin(a) * .62)]
+            twigs = [((math.cos(a) * .35, math.sin(a) * .35), (math.cos(a) * .35 + math.cos(a + s * .95) * .23, math.sin(a) * .35 + math.sin(a + s * .95) * .23)) for s in (-1, 1)]
             for start, end in [tips] + twigs:
-                rod(on_base(turn, *start), on_base(turn, *end), .045, mark, 4)
+                rod(on_base(turn, *start), on_base(turn, *end), .038, mark, 4)
 
 
 def on_base(turn, x, z, lift=0):
     """A point on the wide part of the base."""
-    height = 2.2 + z
+    height = 2.2 + z / LOW
     radius = float(np.interp(height, [1.2, 1.5, 2.05, 2.6, 3.05, 3.34], [4.72, 4.74, 4.68, 4.58, 4.42, 4.2])) + lift
     a = turn + x / 4.65
-    return math.cos(a) * radius, math.sin(a) * radius, height
+    return math.cos(a) * radius, math.sin(a) * radius, height * LOW
 
 
 def daylight():

@@ -2,8 +2,9 @@
  * @file Draws the globe with plain WebGL 1, so that old phones and laptops can do it too.
  *
  * All the light in the village was computed by Blender and saved in two pictures (the day and the
- * lamps); here they are only mixed. The glass is one square with a thin edge. The room and the table are ordinary pictures under this canvas (see stage.js), so only the
- * area of the globe is ever redrawn.
+ * lamps); here they are only mixed. The glass is one square with a thin edge. The room and the
+ * table are ordinary pictures under this canvas (see stage.js), so only the area of the globe is
+ * ever redrawn.
  *
  * Space of the picture: cm, x to the right, y up along the picture, z towards the viewer, with the
  * point the camera looks at in the origin. The numbers are those of tools/render/rig.py.
@@ -17,7 +18,7 @@ export const AIM = 7;
 const PITCH = 9 * Math.PI / 180;
 const COS = Math.cos(PITCH), SIN = Math.sin(PITCH);
 /** Height of the snow in the globe above the table; the middle of the glass is MIDDLE above it. */
-const FOOT = 3.9;
+export const FOOT = 2.8;
 /** Middle of the glass above the table, when the globe stands. */
 export const CENTER = FOOT + MIDDLE;
 

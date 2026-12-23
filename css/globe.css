@@ -77,7 +77,7 @@ nav .is-main { background: var(--red); color: #fff; box-shadow: 0 4px 0 var(--re
 nav [aria-pressed="true"] { background: #24573a; color: #fff; box-shadow: 0 4px 0 #143a25, 0 8px 18px #0005; }
 
 /* --- Bubu's words --- */
-#bubble { position: absolute; left: var(--edge); top: calc(var(--high) + 58px); width: min(330px, calc(50vw - var(--cm) * 5.6 - var(--edge))); padding: 14px 17px 15px; border-radius: 20px; background: var(--paper); box-shadow: 0 6px 22px #0005; }
+#bubble { position: absolute; left: var(--edge); top: calc(var(--high) + 58px); width: max(190px, min(330px, calc(50vw - var(--cm) * 5.4 - var(--edge)))); padding: 14px 17px 15px; border-radius: 20px; background: var(--paper); box-shadow: 0 6px 22px #0005; }
 #bubble::after { content: ""; position: absolute; left: 42%; bottom: -15px; border: 16px solid transparent; border-top-color: var(--paper); border-bottom: 0; }
 #bubble img { display: none; }
 #bubble p { margin: 0; font-size: 18px; text-wrap: pretty; }
