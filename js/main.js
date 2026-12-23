@@ -302,7 +302,6 @@ function connectButtons() {
     }
     start();
   });
-  window.addEventListener('deviceorientation', () => { if (motion.on && !motion.still) start(); });
 }
 
 // --- start ----------------------------------------------------------------------------------------

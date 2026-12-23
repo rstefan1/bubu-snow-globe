@@ -76,6 +76,7 @@ export class Motion {
     this.wish[0] = right / flat / size;
     this.wish[1] = up / flat / size;
     this.wish[2] = deep / size;
+    if (!this.still) this.wake();
   }
 
   move(event) {
