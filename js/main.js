@@ -441,6 +441,7 @@ function connectButtons() {
 
   $('motion').querySelector('span').textContent = `Fă ${DEVICE} glob!`;
   $('motion').addEventListener('click', allowMotion);
+  connectFullScreen();
 }
 
 /** Only on iPhone and iPad; the button has nothing more to do after it was pressed. */
@@ -456,6 +457,26 @@ function showMotion(needed) {
   $('motion').hidden = !needed;
   stage.arrange();
   start();
+}
+
+/** iPhones have no full screen for pages, so there the button stays hidden. */
+function connectFullScreen() {
+  const button = $('full'), root = document.documentElement;
+  const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+  const leave = document.exitFullscreen || document.webkitExitFullscreen;
+  const full = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  button.hidden = !enter || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  button.addEventListener('click', () => {
+    // Older browsers do not answer with a promise.
+    const answer = full() ? leave.call(document) : enter.call(root);
+    if (answer) answer.catch(() => { /* refused: the page stays as it is */ });
+  });
+  const changed = () => {
+    button.setAttribute('aria-pressed', String(full()));
+    button.setAttribute('aria-label', full() ? 'Ieși din ecranul complet' : 'Ecran complet');
+  };
+  document.addEventListener('fullscreenchange', changed);
+  document.addEventListener('webkitfullscreenchange', changed);
 }
 
 // --- start ----------------------------------------------------------------------------------------

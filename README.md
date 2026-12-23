@@ -23,7 +23,8 @@ python3 serve.py        # http://localhost:8000/
 | look nearer | wheel, + −, „Mai aproape” | pinch, „Mai aproape” | – |
 
 The movement of the phone starts by itself. Browsers allow it only on HTTPS, and Safari on iPhone and iPad only after a
-tap: there the button „Fă telefonul glob!” appears, until it is pressed.
+tap: there the button „Fă telefonul glob!” appears, until it is pressed. The full screen button is hidden on iPhones,
+which have no full screen for pages.
 
 ## How it works
 

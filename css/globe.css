@@ -68,8 +68,9 @@ header > * { pointer-events: auto; }
 .pill svg { width: 21px; height: 21px; }
 .pill--round { width: 44px; padding: 0; justify-content: center; font-size: 24px; }
 #sound { margin: 0 10px 0 auto; }
-#sound svg { width: 25px; height: 25px; }
-#sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
+#full { margin-right: 10px; }
+#sound svg, #full svg { width: 25px; height: 25px; }
+.pill[aria-pressed="true"] .off, .pill[aria-pressed="false"] .on { display: none; }
 svg { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 
 nav { position: absolute; left: 50%; bottom: var(--low); transform: translateX(-50%); display: flex; gap: 10px; }
@@ -175,6 +176,13 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: 18px; }
 }
 @media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
   .pill:not(.pill--round) { font-size: 14px; }
+}
+
+/* --- the smallest phones --- */
+@media (max-width: 350px) {
+  .pill:not(.pill--round) { padding: 0 11px 0 8px; gap: 5px; font-size: 14px; white-space: nowrap; }
+  #sound { margin-right: 6px; }
+  #full { margin-right: 6px; }
 }
 
 /* --- low windows on laptops: the four figurines on one row --- */
