@@ -3,8 +3,8 @@
  * over, and the bells of the sleigh. No recordings, nothing to download.
  *
  * A sound is worked out once, when it is first needed, into a small buffer; playing it again costs
- * almost nothing, so old phones can do it too. Browsers allow sound only after the first touch or
- * key, see `wake`.
+ * almost nothing, so old phones can do it too. The sound is on from the start when the browser allows
+ * it (the page was opened by a touch on a link of the site), otherwise from the first touch or key.
  */
 
 const KEY = 'bubu-snow-globe:sound';
@@ -74,17 +74,22 @@ export class Sound {
     this.buffers = {};
     this.context = null;
     this.muted = false;
+    this.touched = false;
     try { this.muted = window.localStorage.getItem(KEY) === 'off'; } catch (error) { /* private window */ }
-    const wake = () => this.wake();
+    const wake = () => {
+      this.touched = true;
+      this.wake();
+    };
     ['pointerdown', 'touchend', 'click', 'keydown'].forEach(name => window.addEventListener(name, wake, true));
     document.addEventListener('visibilitychange', () => {
       if (!this.context) return;
       if (document.hidden) this.context.suspend();
       else if (!this.muted) this.context.resume();
     });
+    this.wake();
   }
 
-  /** Must run in a touch, a click or a key. */
+  /** Starts the sound; without a touch, a click or a key the browser may keep it waiting. */
   wake() {
     if (this.muted) return;
     if (!this.context) {
@@ -101,7 +106,7 @@ export class Sound {
         return;
       }
     }
-    if (this.context.state !== 'running') this.context.resume();
+    if (this.context.state !== 'running' && !document.hidden) this.context.resume();
   }
 
   /** @returns {boolean} whether the sound is on now */
@@ -133,6 +138,8 @@ export class Sound {
    */
   play(name, how) {
     if (this.muted || !this.context || document.hidden) return;
+    // Still waiting for the first touch: the sounds would gather and be heard all at once after it.
+    if (!this.touched && this.context.state !== 'running') return;
     const { level = 1, pitch = 1, side = 0, after = 0 } = how || {};
     try {
       const source = this.context.createBufferSource(), gain = this.context.createGain();
