@@ -13,11 +13,13 @@ export class Motion {
    * @param {import('./hold.js').Hold} hold
    * @param {import('./snow.js').Snow} snow
    * @param {() => void} wake  starts the drawing again
+   * @param {() => void} shaken  the phone was shaken
    */
-  constructor(hold, snow, wake) {
+  constructor(hold, snow, wake, shaken) {
     this.hold = hold;
     this.snow = snow;
     this.wake = wake;
+    this.shaken = shaken;
     this.on = false;
     this.heard = false;
     this.wish = new Float32Array([0, -1, 0]);
@@ -93,6 +95,7 @@ export class Motion {
     if (strong > 9) {
       const part = Math.min(1, (strong - 9) / 18) * 1.6;
       this.snow.jolt((Math.random() - 0.5) * part * 2, part, (Math.random() - 0.5) * part * 2, 0.16 * part);
+      if (part > 0.25) this.shaken();
       this.wake();
     }
   }

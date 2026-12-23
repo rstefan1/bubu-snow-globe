@@ -11,6 +11,7 @@ import { Motion } from './motion.js';
 import { buildOptions, readChoices } from './options.js';
 import { AMOUNTS, FLAKES, SCENES } from './scenes.js';
 import { Snow } from './snow.js';
+import { Sound } from './sound.js';
 import { NEAREST, Stage } from './stage.js';
 
 const $ = id => document.getElementById(id);
@@ -33,6 +34,7 @@ const choices = readChoices();
 const scene = SCENES.find(item => item.id === choices.scene);
 const evening = () => choices.light === 'evening';
 
+const sound = new Sound();
 let globe, snow, hold, stage, motion, hints;
 let running = false, last = 0, idle = 0, lightTarget = evening() ? 1 : 0;
 
@@ -186,7 +188,9 @@ function frame(now) {
   const seconds = clamp(gone, 0.001, 0.05);
   if (gone < 0.6) watchSpeed(gone);
   motion.update(seconds);
+  const returned = hold.returning;
   hold.update(seconds);
+  if (hold.returning && !returned) sound.play('back');
   snow.update(seconds, hold.pose, hold.gravity);
   globe.evening += clamp(lightTarget - globe.evening, -seconds * 1.4, seconds * 1.4);
   draw(now);
@@ -377,7 +381,17 @@ function listenToHands() {
   window.addEventListener('blur', () => { hold.keys.yaw = hold.keys.tilt = 0; });
 }
 
+/** A phone is shaken many times in a second: its sound starts again only after a moment. */
+let shaken = -Infinity;
+function soundOfShaking() {
+  const now = window.performance.now();
+  if (now - shaken < 1100) return;
+  shaken = now;
+  sound.play('shake', { pitch: 0.97 + Math.random() * 0.06 });
+}
+
 function shake() {
+  if (!hold.turning) soundOfShaking();
   hold.shake();
   hints.done('shake');
   start();
@@ -399,7 +413,12 @@ function openPanel(open) {
 
 function connectButtons() {
   $('shake').addEventListener('click', shake);
-  $('over').addEventListener('click', () => { hold.turnOver(); start(); });
+  $('over').addEventListener('click', () => {
+    if (hold.turning || hold.held) return;
+    hold.turnOver();
+    sound.play('over');
+    start();
+  });
   $('near').addEventListener('click', () => glide(stage.zoom > 1 ? 1 : NEAR));
   $('decorate').addEventListener('click', () => openPanel($('panel').hidden));
   $('panel-close').addEventListener('click', () => openPanel(false));
@@ -411,6 +430,10 @@ function connectButtons() {
     body.classList.add('is-hopping');
     hints.greet();
   });
+
+  const speaker = $('sound');
+  speaker.setAttribute('aria-pressed', String(!sound.muted));
+  speaker.addEventListener('click', () => speaker.setAttribute('aria-pressed', String(sound.toggle())));
 
   const button = $('motion');
   button.hidden = !Motion.possible;
@@ -460,7 +483,7 @@ async function begin() {
   }
 
   hold = new Hold(snow);
-  motion = new Motion(hold, snow, start);
+  motion = new Motion(hold, snow, start, soundOfShaking);
   hints = new Hints({ bubble: $('bubble'), text: $('bubble-text'), next: $('bubble-next'), arrows: $('arrows') }, { touch: TOUCH, motion: Motion.possible });
   globe.evening = lightTarget;
   ['extras', 'flakes', 'amount', 'light'].forEach(applyChoice);
@@ -491,7 +514,7 @@ async function begin() {
   snow.jolt(0, 0, 0, 0.5);
   start();
   setTimeout(() => hints.start(), 900);
-  if (params.has('debug')) window.globeDebug = { globe, snow, hold, stage, motion, hints, choices, speed };
+  if (params.has('debug')) window.globeDebug = { globe, snow, hold, stage, motion, hints, choices, speed, sound };
 }
 
 $('bubu-day').addEventListener('error', () => {

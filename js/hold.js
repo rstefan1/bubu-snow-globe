@@ -7,6 +7,8 @@ import { CENTER } from './globe.js';
 import { between, clamp, ease, rotation, turnBack } from './math.js';
 
 const FULL = Math.PI * 2;
+/** Seconds until the globe turned over by the button starts to come back. */
+const BACK = 3;
 const RADIUS = 5.28;             // the widest part of the foot, cm
 
 export class Hold {
@@ -67,6 +69,11 @@ export class Hold {
     this.turning = { time: 0, from: this.roll };
   }
 
+  /** Turned over by the button and now on its way back. */
+  get returning() {
+    return Boolean(this.turning) && this.turning.time >= BACK;
+  }
+
   /** Nothing moves any more. */
   get still() {
     return !this.held && !this.turning && this.shaking <= 0 && !this.keys.yaw && !this.keys.tilt &&
@@ -114,10 +121,10 @@ export class Hold {
   follow(seconds) {
     const step = this.turning;
     step.time += seconds;
-    const over = ease(0, 1.0, step.time), back = ease(3.0, 4.2, step.time);
+    const over = ease(0, 1.0, step.time), back = ease(BACK, BACK + 1.2, step.time);
     this.roll = step.from + (Math.PI - step.from) * over + Math.PI * back;
     this.tilt *= Math.exp(-seconds * 6);
-    if (step.time >= 4.2) {
+    if (step.time >= BACK + 1.2) {
       this.roll = 0;
       this.turning = null;
     }
