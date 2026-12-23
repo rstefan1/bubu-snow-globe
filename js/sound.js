@@ -1,6 +1,6 @@
 /**
  * @file The sounds of the game, computed here: the crystals of snow when the globe is shaken or turned
- * over. No recordings, nothing to download.
+ * over, and the bells of the sleigh. No recordings, nothing to download.
  *
  * A sound is worked out once, when it is first needed, into a small buffer; playing it again costs
  * almost nothing, so old phones can do it too. Browsers allow sound only after the first touch or
@@ -11,7 +11,7 @@ const KEY = 'bubu-snow-globe:sound';
 const RATE = 32000;
 
 /** Loudness; the buffers have the same peak. */
-const LEVELS = { shake: 0.34, over: 0.3, back: 0.3 };
+const LEVELS = { shake: 0.34, over: 0.3, back: 0.3, jingle: 0.3 };
 
 const TAU = Math.PI * 2;
 
@@ -58,7 +58,15 @@ const SOUNDS = {
     for (let i = 0; i < 9; i++) near(1.12 + i * 0.09 + i * i * 0.006, 0.7 - i * 0.075, 0.3 - i * 0.026);
   }],
   over: [1.7, out => run(out, 0.95, true)],
-  back: [1.9, out => run(out, 1.15, false)]
+  back: [1.9, out => run(out, 1.15, false)],
+  // One shake of a strap with small brass bells.
+  jingle: [0.5, out => {
+    for (let i = 0; i < 9; i++) {
+      const f = between(3300, 6100), at = between(0, 0.045);
+      tone(out, at, f, f, between(0.12, 0.3), between(0.16, 0.42), 0.001);
+      tone(out, at, f * 1.51, f * 1.51, 0.09, 0.14, 0.001);
+    }
+  }]
 };
 
 export class Sound {

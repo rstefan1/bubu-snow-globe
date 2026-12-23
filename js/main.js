@@ -10,6 +10,7 @@ import { clamp } from './math.js';
 import { Motion } from './motion.js';
 import { buildOptions, readChoices } from './options.js';
 import { AMOUNTS, FLAKES, SCENES } from './scenes.js';
+import { Sleigh } from './sleigh.js';
 import { Snow } from './snow.js';
 import { Sound } from './sound.js';
 import { NEAREST, Stage } from './stage.js';
@@ -35,7 +36,7 @@ const scene = SCENES.find(item => item.id === choices.scene);
 const evening = () => choices.light === 'evening';
 
 const sound = new Sound();
-let globe, snow, hold, stage, motion, hints;
+let globe, snow, hold, stage, motion, hints, sleigh;
 let running = false, last = 0, idle = 0, lightTarget = evening() ? 1 : 0;
 
 // --- files ----------------------------------------------------------------------------------------
@@ -126,6 +127,8 @@ function applyChoice(what) {
   if (what === 'light') {
     lightTarget = evening() ? 1 : 0;
     dressRoom();
+    if (evening() && !globe.textures.sleigh) picture('assets/sleigh.png').then(image => globe.addTexture('sleigh', image, false, true), () => {});
+    sleigh.expect(evening(), 2);
   }
   if (what === 'scene') window.location.reload();
   start();
@@ -192,11 +195,12 @@ function frame(now) {
   hold.update(seconds);
   if (hold.returning && !returned) sound.play('back');
   snow.update(seconds, hold.pose, hold.gravity);
+  sleigh.update(seconds);
   globe.evening += clamp(lightTarget - globe.evening, -seconds * 1.4, seconds * 1.4);
   draw(now);
   if (Math.abs(hold.tilt) > 2.1 && hold.held) hints.done('tilt');
 
-  const still = hold.still && motion.still && !snow.moving && globe.evening === lightTarget;
+  const still = hold.still && motion.still && !snow.moving && !sleigh.flying && globe.evening === lightTarget;
   idle = still ? idle + 1 : 0;
   if (idle > 5) {
     running = false;
@@ -483,6 +487,7 @@ async function begin() {
   }
 
   hold = new Hold(snow);
+  sleigh = new Sleigh(globe, sound, start);
   motion = new Motion(hold, snow, start, soundOfShaking);
   hints = new Hints({ bubble: $('bubble'), text: $('bubble-text'), next: $('bubble-next'), arrows: $('arrows') }, { touch: TOUCH, motion: Motion.possible });
   globe.evening = lightTarget;
@@ -514,7 +519,7 @@ async function begin() {
   snow.jolt(0, 0, 0, 0.5);
   start();
   setTimeout(() => hints.start(), 900);
-  if (params.has('debug')) window.globeDebug = { globe, snow, hold, stage, motion, hints, choices, speed, sound };
+  if (params.has('debug')) window.globeDebug = { globe, snow, hold, stage, motion, hints, choices, speed, sound, sleigh };
 }
 
 $('bubu-day').addEventListener('error', () => {

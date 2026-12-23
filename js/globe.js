@@ -91,8 +91,34 @@ void main() {
   float up = clamp(at.y * 0.5 + 0.55, 0.0, 1.0);
   vec3 air = mix(mix(vec3(0.60, 0.70, 0.80), vec3(0.16, 0.30, 0.50), up), mix(vec3(0.07, 0.10, 0.20), vec3(0.008, 0.016, 0.05), up), evening);
   c = mix(c, air, 0.93);
+  // The moon, with its seas and a soft light around it.
+  if (evening > 0.0) {
+    vec2 m = (at - vec2(0.54, 0.44)) / 0.155;
+    float d = length(m);
+    float sea = smoothstep(0.5, 0.1, length(m - vec2(-0.3, 0.25))) + smoothstep(0.35, 0.05, length(m - vec2(0.35, 0.4))) + smoothstep(0.4, 0.1, length(m - vec2(0.1, -0.4)));
+    vec3 moon = vec3(1.0, 0.94, 0.76) * (0.92 - 0.16 * sea) * (1.0 - 0.18 * d * d);
+    c += vec3(0.32, 0.36, 0.46) * 0.42 * evening * max(0.0, 1.0 - d * 0.36) * max(0.0, 1.0 - d * 0.36);
+    c = mix(c, moon, evening * (1.0 - smoothstep(0.94, 1.03, d)));
+  }
   c *= 0.45 + 0.55 * smoothstep(0.0, 0.42, z);
   gl_FragColor = vec4(sqrt(c), 1.0);
+}`;
+
+const SLEIGH_V = `${COMMON}
+attribute vec2 corner; uniform vec3 middle; uniform vec4 flight; varying vec2 at, uv;
+void main() {
+  uv = vec2(corner.x, -corner.y) * 0.5 + 0.5;
+  // flight: place in the glass, then the cosine and the sine of the lean; the picture is 2.55 : 1.
+  vec2 p = corner * vec2(0.33, 0.33 / 2.55);
+  at = flight.xy + vec2(p.x * flight.z - p.y * flight.w, p.x * flight.w + p.y * flight.z);
+  gl_Position = project(middle + vec3(at * ${GLASS.toFixed(2)}, 0.0));
+}`;
+
+const SLEIGH_F = `
+precision mediump float;
+uniform sampler2D picture; uniform float evening; varying vec2 at, uv;
+void main() {
+  gl_FragColor = texture2D(picture, uv) * evening * (1.0 - smoothstep(0.88, 0.96, length(at)));
 }`;
 
 /**
@@ -218,6 +244,7 @@ export class Globe {
     this.solid = program(gl, SOLID_V, SOLID_F);
     this.back = program(gl, GLASS_V, BACK_F);
     this.front = program(gl, GLASS_V, FRONT_F);
+    this.santa = program(gl, SLEIGH_V, SLEIGH_F);
     this.flake = program(gl, FLAKE_V, FLAKE_F);
     this.shadow = program(gl, SHADOW_V, SHADOW_F);
     this.square = gl.createBuffer();
@@ -234,18 +261,22 @@ export class Globe {
     /** Which figurines are shown, in the order of the groups of the model. */
     this.shown = [];
     this.evening = 0;
+    /** @type {{x: number, y: number, lean: number}|null} the sleigh in the sky, in radii of the glass */
+    this.sleigh = null;
     this.pixels = 1;
     gl.clearColor(0, 0, 0, 0);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   }
 
-  /** @param {string} name @param {TexImageSource} picture @param {boolean} [around] repeats to the sides */
-  addTexture(name, picture, around) {
+  /** @param {string} name @param {TexImageSource} picture @param {boolean} [around] repeats to the sides
+   *  @param {boolean} [clear] has transparent parts */
+  addTexture(name, picture, around, clear) {
     const gl = this.gl;
     if (this.textures[name]) gl.deleteTexture(this.textures[name]);
     const texture = this.textures[name] = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
+    const kind = clear ? gl.RGBA : gl.RGB;
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, Boolean(clear));
+    gl.texImage2D(gl.TEXTURE_2D, 0, kind, kind, gl.UNSIGNED_BYTE, picture);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, around ? gl.REPEAT : gl.CLAMP_TO_EDGE);
@@ -422,6 +453,17 @@ export class Globe {
     this.use(this.back);
     this.bind(0, 'room', this.back.room);
     this.drawSquare(this.back);
+    if (this.sleigh && this.textures.sleigh) {
+      const { x: sx, y: sy, lean } = this.sleigh;
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      this.use(this.santa);
+      this.bind(0, 'sleigh', this.santa.picture);
+      gl.uniform4f(this.santa.flight, sx, sy, Math.cos(lean), Math.sin(lean));
+      this.drawSquare(this.santa);
+      gl.disable(gl.BLEND);
+      gl.enable(gl.DEPTH_TEST);
+    }
     gl.depthMask(true);
 
     this.startSolid(seen, time);

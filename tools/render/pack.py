@@ -1,6 +1,6 @@
 """Turn the renders of Blender into the small files used by the page.
 
-  python pack.py [table] [bubu] [base] [village] [icons]
+  python pack.py [table] [bubu] [base] [village] [icons] [sleigh]
 
   assets/table-wide*.jpg, table-tall*.jpg   the room with the laid table, by day and in the evening
   assets/backdrop.jpg                       the same view, tiny: what is seen upside down through the water
@@ -8,6 +8,7 @@
   assets/bubu*.webp / .png                  Bubu with her shadow
   assets/base.bin, base.jpg                 the wooden foot of the globe
   assets/icons/                             the pictures on the buttons
+  assets/sleigh.png                         Santa in the evening sky: see santa.py
   assets/village/                           the scene: see village.py
 """
 import os
@@ -219,6 +220,15 @@ def icons():
     save(cv2.resize(square, (128, 128), interpolation=cv2.INTER_AREA), 'icons/bubu-face.png')
 
 
+def sleigh():
+    """A picture with sides that are powers of two, as old graphics cards want; the page gives it back its shape."""
+    picture = load(os.path.join(OUT, 'village', 'sleigh.png'))
+    picture[..., :3] *= picture[..., 3:]
+    small = cv2.resize(picture, (512, 256), interpolation=cv2.INTER_AREA)
+    small[..., :3] /= np.maximum(small[..., 3:], 1e-3)
+    save(small, 'sleigh.png')
+
+
 def copy(source, name):
     data = open(source, 'rb').read()
     with open(os.path.join(TARGET, name), 'wb') as file:
@@ -238,6 +248,6 @@ def base():
 
 if __name__ == '__main__':
     os.makedirs(TARGET, exist_ok=True)
-    work = {'table': table, 'reflections': reflections, 'bubu': bubu, 'base': base, 'village': village, 'icons': icons}
+    work = {'table': table, 'reflections': reflections, 'bubu': bubu, 'base': base, 'village': village, 'icons': icons, 'sleigh': sleigh}
     for word in sys.argv[1:] or list(work):
         work[word]()
