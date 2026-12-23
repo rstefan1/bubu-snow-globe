@@ -34,6 +34,7 @@ which have no full screen for pages.
   mixes them, so there are no lights or shadows to compute while playing.
 - The drawing stops when nothing moves. When a device is too slow it draws fewer pixels, then
   changes to the `-small` files and fewer flakes while the game goes on, and is remembered for a month.
+  The first seconds after coming back from another tab do not count.
 - Weak devices (2 GB of memory, 2 processors, an old graphics card or none) load the `-small` files, with a quarter of the
   pixels and under half of the triangles, and fewer flakes from the start.
 - In the evening the sleigh of Santa crosses the sky after two seconds, then about every 50 seconds. Its bells and

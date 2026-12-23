@@ -17,7 +17,7 @@ import { NEAREST, Stage } from './stage.js';
 
 const $ = id => document.getElementById(id);
 
-const SLOW_KEY = 'bubu-snow-globe:slow';
+const SLOW_KEY = 'bubu-snow-globe:too-slow';
 const MONTH = 30 * 24 * 3600 * 1000;
 
 /** Not every browser tells how strong the device is; one that was too slow is remembered for a month. */
@@ -136,8 +136,10 @@ function applyChoice(what) {
 
 // --- the loop -------------------------------------------------------------------------------------
 
-const speed = { sum: 0, frames: 0, skip: 12, step: 0 };
+const speed = { sum: 0, frames: 0, skip: 12, step: 0, rest: 0 };
 const SLOWEST = 4;
+/** Milliseconds not measured after coming back from another tab: any device is slow while the page wakes up. */
+const RETURN_REST = 4000;
 
 /** The device proved to be slow while playing: change to the small files without stopping the game. */
 function lighten() {
@@ -160,6 +162,7 @@ function lighten() {
  * so the picture does not jump.
  */
 function watchSpeed(seconds) {
+  if (last < speed.rest) return;
   if (speed.skip > 0) { speed.skip--; return; }
   speed.sum += seconds;
   if (++speed.frames < 6 || speed.sum < 0.7) return;
@@ -529,6 +532,8 @@ async function begin() {
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
   document.addEventListener('visibilitychange', () => {
+    speed.sum = speed.frames = 0;
+    speed.rest = window.performance.now() + RETURN_REST;
     if (document.hidden) running = false;
     else start();
   });
