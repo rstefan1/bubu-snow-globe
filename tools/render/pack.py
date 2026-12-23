@@ -3,7 +3,7 @@
   python pack.py [table] [bubu] [base] [village] [icons]
 
   assets/table-wide*.jpg, table-tall*.jpg   the room with the laid table, by day and in the evening
-  assets/backdrop*.jpg                      the same view, tiny: what is seen upside down through the water
+  assets/backdrop.jpg                       the same view, tiny: what is seen upside down through the water
   assets/reflections.jpg                    the panorama reflected by the polished parts (brass, baubles)
   assets/bubu*.webp / .png                  Bubu with her shadow
   assets/base.bin, base.jpg                 the wooden foot of the globe
@@ -119,9 +119,9 @@ def table():
                 picture = picture * (1 + pool * mask * np.array((.75, .5, .22), np.float32))
             cut = picture[int((FRAME / 2 - top) * CM):int((FRAME / 2 - bottom) * CM), int((left + FRAME / 2) * CM):int((right + FRAME / 2) * CM)]
             save(cut, f'table-{name}{"-evening" if evening else ""}.jpg', 82)
-            if name == 'wide':
+            if name == 'wide' and not evening:
                 middle = empty[int(SIZE * .16):int(SIZE * .84), int(SIZE * .16):int(SIZE * .84)]
-                save(cv2.resize(cv2.GaussianBlur(middle, (0, 0), 10), (256, 256), interpolation=cv2.INTER_AREA), f'backdrop{"-evening" if evening else ""}.jpg', 86)
+                save(cv2.resize(cv2.GaussianBlur(middle, (0, 0), 10), (256, 256), interpolation=cv2.INTER_AREA), 'backdrop.jpg', 86)
 
 
 def reflections():
