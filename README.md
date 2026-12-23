@@ -20,6 +20,7 @@ python3 serve.py        # http://localhost:8000/
 | turn | drag sideways, ← → | drag sideways | turn around with it |
 | lean, turn over | drag down or up, ↑ ↓, „Răstoarnă” | drag down or up, „Răstoarnă” | lean it |
 | shake | Space, „Scutură” | „Scutură” | shake it |
+| look nearer | wheel, + −, „Mai aproape” | pinch, „Mai aproape” | – |
 
 The movement of the phone starts with the button „Mișcă telefonul”. Browsers allow it only on HTTPS.
 
@@ -29,7 +30,13 @@ The movement of the phone starts with the button „Mișcă telefonul”. Browse
   canvas only as large as the globe needs.
 - The light in the globe was computed by Blender and saved in two pictures: the day and the lamps. The page only
   mixes them, so there are no lights or shadows to compute while playing.
-- The drawing stops when nothing moves, and lowers its resolution when a device is too slow.
+- The drawing stops when nothing moves. When a device is too slow it draws fewer pixels, then
+  changes to the `-small` files and fewer flakes while the game goes on, and is remembered for a month.
+- Weak devices (2 GB of memory, 2 processors, an old graphics card or none) load the `-small` files, with a quarter of the
+  pixels and under half of the triangles, and fewer flakes from the start.
+- In the evening the sleigh of Santa crosses the sky after two seconds, then about every 50 seconds. Its bells and
+  the crystals heard when the globe is shaken or turned over are the only sounds; the page computes them, there are no recordings.
+- The things in the globe are few and big, so that they are clear on a small phone.
 - The choices are kept in the browser (`bubu-snow-globe:v1`).
 
 ```
@@ -39,6 +46,8 @@ js/main.js       files, buttons, the loop
 js/globe.js      WebGL: models, glass, flakes
 js/snow.js       the water and the flakes
 js/hold.js       how the globe is held; the finger, the keys and the buttons move it
+js/sleigh.js     the surprise of the evening
+js/sound.js      the crystals and the bells, and the button that turns them off
 js/motion.js     the sensors of phones and tablets
 js/stage.js      places everything on every shape of screen
 js/hints.js      the steps shown by Bubu
@@ -48,7 +57,8 @@ assets/          made by tools/render
 
 ## A new scene
 
-1. Copy `tools/render/village.py`, model the new place, and run it in Blender for the scene and for its figurines.
+1. Copy `tools/render/village.py`, model the new place, and run it in Blender for the scene and for its figurines, then
+   once more for each with `light`, which makes the `-small` models.
 2. Add it to `tools/render/pack.py`, which writes the small files in `assets/`.
 3. Add it to `js/scenes.js`. The choice of the scene appears in the panel when there are at least two.
 
