@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Globul de zăpadă al lui Bubu</title>
+  <meta name="description" content="Învârte, răstoarnă și scutură globul de zăpadă al lui Bubu și privește cum ninge peste un sat din Bucovina. Un joc pentru copii.">
+  <meta name="theme-color" content="#1d2a44">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lumea lui Bubu">
+  <meta property="og:title" content="Globul de zăpadă al lui Bubu">
+  <meta property="og:description" content="Învârte, răstoarnă și scutură globul de zăpadă al lui Bubu și privește cum ninge peste un sat din Bucovina.">
+  <meta property="og:locale" content="ro_RO">
+  <link rel="icon" href="assets/icons/icon-48.png" type="image/png" sizes="48x48">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="css/globe.css">
+</head>
+<body>
+  <h1 class="unseen">Globul de zăpadă al lui Bubu</h1>
+
+  <!-- The room and the table: pictures only (js/stage.js puts them in place) -->
+  <div id="room" aria-hidden="true">
+    <img id="room-day" alt="">
+    <img id="room-evening" alt="">
+  </div>
+  <canvas id="globe" aria-hidden="true"></canvas>
+  <div id="hand" role="img" aria-label="Glob de zăpadă cu un sat din Bucovina. Săgețile îl învârt și îl înclină, iar tasta Spațiu îl scutură."></div>
+  <button id="bubu" type="button" aria-label="Bubu, buburuza de pluș">
+    <img id="bubu-day" alt=""><img id="bubu-evening" alt="">
+  </button>
+
+  <!-- Arrows around the globe, shown together with the hints -->
+  <div id="arrows" aria-hidden="true">
+    <svg class="arrow arrow--spin" viewBox="0 0 400 110">
+      <path class="arrow__line" d="M34 34 C 110 92, 290 92, 366 34"/>
+      <path class="arrow__head" d="M8 12 L64 22 L30 62 Z"/>
+      <path class="arrow__head" d="M392 12 L336 22 L370 62 Z"/>
+    </svg>
+    <svg class="arrow arrow--tilt" viewBox="0 0 110 300">
+      <path class="arrow__line" d="M28 16 C 92 80, 92 190, 42 258"/>
+      <path class="arrow__head" d="M14 290 L20 230 L68 262 Z"/>
+    </svg>
+  </div>
+
+  <header>
+    <a class="pill" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>Lumea lui Bubu</a>
+    <button id="help" class="pill pill--round" type="button" aria-label="Cum mă joc?">?</button>
+  </header>
+
+  <section id="bubble" aria-live="polite" hidden>
+    <img src="assets/icons/bubu-face.png" alt="" width="96" height="96">
+    <p id="bubble-text"></p>
+    <button id="bubble-next" type="button">Mai departe</button>
+  </section>
+
+  <nav aria-label="Globul">
+    <button id="shake" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="6"/><path d="M8 18h8l1 3H7zM2.500 6.500v7M21.500 6.500v7"/></svg><span>Scutură</span></button>
+    <button id="over" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12a7.500 7.500 0 0 1 13-5.100M19.500 12a7.500 7.500 0 0 1-13 5.100M18 2.500V7h-4.500M6 21.500V17h4.500"/></svg><span>Răstoarnă</span></button>
+    <button id="motion" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2" transform="rotate(14 12 12)"/><path d="M3 8c-1 2.500-1 5.500 0 8M21 8c1 2.500 1 5.500 0 8"/></svg><span>Mișcă telefonul</span></button>
+    <button id="decorate" class="is-main" type="button" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 7 9h2.500L5 15h5.500v5h3v-5H19l-4.500-6H17z"/></svg><span>Decorează</span></button>
+  </nav>
+
+  <section id="panel" aria-label="Decorează globul" hidden>
+    <button id="panel-close" type="button" aria-label="Închide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <form id="choices" onsubmit="return false"></form>
+  </section>
+
+  <div id="loading"><p>Pregătim globul…</p><div class="bar"><div id="loading-bar"></div></div></div>
+
+  <section id="sorry" hidden>
+    <img src="assets/bubu.png" alt="" width="250" height="194">
+    <h2>Globul nu poate porni aici</h2>
+    <p>Roagă un adult să actualizeze browserul sau încearcă pe alt telefon, pe o tabletă ori pe un calculator.</p>
+    <button type="button" onclick="location.reload()">Încearcă din nou</button>
+  </section>
+  <noscript><p class="no-script">Activează JavaScript ca să te joci cu globul lui Bubu.</p></noscript>
+
+  <script type="module" src="js/main.js"></script>
+  <script nomodule>document.getElementById('loading').hidden = true; document.getElementById('sorry').hidden = false;</script>
+</body>
+</html>
