@@ -15,8 +15,14 @@ export const MIDDLE = 3.2;
 
 const GRID = 128;            // heights.bin: points on a side
 const HALF = 4.4;            // cm from the middle to the side
-const STEP = 1 / 60;
 const INNER = GLASS - 0.07;
+
+/** Sines from a table: the whirls need thousands of them for every picture. */
+const TABLE = 2048, TURN = TABLE / (2 * Math.PI), QUARTER = TABLE / 4;
+const SINES = new Float32Array(TABLE);
+for (let i = 0; i < TABLE; i++) SINES[i] = Math.sin(i / TURN);
+const sin = a => SINES[(a * TURN) & (TABLE - 1)];
+const cos = a => SINES[(a * TURN + QUARTER) & (TABLE - 1)];
 
 export class Snow {
   /**
@@ -37,6 +43,8 @@ export class Snow {
     this.whirl = new Float32Array(3);
     /** How troubled the water is: 0 calm, 1 well shaken. */
     this.stir = 0;
+    /** Seconds in a step; slow devices make fewer, longer ones (main.js). */
+    this.pace = 1 / 60;
     this.time = 0;
     this.left = 0;
     this.down = new Float32Array([0, -1, 0]);
@@ -122,20 +130,20 @@ export class Snow {
       s[0] = d[0]; s[1] = d[1]; s[2] = d[2];
       if (this.awake < this.count) this.wake();
     }
-    this.left = Math.min(this.left + seconds, STEP * 4);
-    while (this.left >= STEP) {
-      this.left -= STEP;
+    this.left = Math.min(this.left + seconds, this.pace * 4);
+    while (this.left >= this.pace) {
+      this.left -= this.pace;
       if (this.moving) this.step();
     }
   }
 
   step() {
-    const p = this.spots, v = this.speeds, w = this.whirl, d = this.down, push = this.push;
-    const calm = Math.exp(-STEP / 1.3);
+    const step = this.pace, p = this.spots, v = this.speeds, w = this.whirl, d = this.down, push = this.push;
+    const calm = Math.exp(-step / 1.3);
     w[0] *= calm; w[1] *= calm; w[2] *= calm;
-    this.stir *= Math.exp(-STEP / 1.5);
-    this.time += STEP;
-    const t = this.time, swirl = this.stir * 7.5, follow = Math.min(1, STEP * 5);
+    this.stir *= Math.exp(-step / 1.5);
+    this.time += step;
+    const t = this.time, swirl = this.stir * 7.5, follow = Math.min(1, step * 5);
     const quiet = this.stir < 0.12 && w[0] * w[0] + w[1] * w[1] + w[2] * w[2] < 0.6;
     let awake = 0;
     for (let i = 0; i < this.count; i++) {
@@ -145,21 +153,21 @@ export class Snow {
       let x = p[k], y = p[k + 1] - MIDDLE, z = p[k + 2];
       const drop = this.fall[i];
       // Where the water carries it, its own fall and a small flutter.
-      let a = w[1] * z - w[2] * y + d[0] * drop + Math.sin(t * 1.7 + f) * 0.16;
+      let a = w[1] * z - w[2] * y + d[0] * drop + sin(t * 1.7 + f) * 0.16;
       let b = w[2] * x - w[0] * z + d[1] * drop;
-      let c = w[0] * y - w[1] * x + d[2] * drop + Math.cos(t * 1.4 + f * 1.7) * 0.16;
+      let c = w[0] * y - w[1] * x + d[2] * drop + cos(t * 1.4 + f * 1.7) * 0.16;
       if (swirl > 0.05) {
-        a += swirl * (Math.sin(y * 0.9 + t * 1.9 + f * 0.5) + Math.cos(z * 1.3 - t * 1.3));
-        b += swirl * (Math.sin(z * 1.1 + t * 1.6 + f * 0.6) + Math.cos(x * 0.8 + t * 2.1 + f * 0.4));
-        c += swirl * (Math.sin(x * 1.2 - t * 1.7 + f * 0.5) + Math.cos(y * 1.0 + t * 1.2));
+        a += swirl * (sin(y * 0.9 + t * 1.9 + f * 0.5) + cos(z * 1.3 - t * 1.3));
+        b += swirl * (sin(z * 1.1 + t * 1.6 + f * 0.6) + cos(x * 0.8 + t * 2.1 + f * 0.4));
+        c += swirl * (sin(x * 1.2 - t * 1.7 + f * 0.5) + cos(y * 1.0 + t * 1.2));
       }
       v[k] += (a - v[k]) * follow + push[0];
       v[k + 1] += (b - v[k + 1]) * follow + push[1];
       v[k + 2] += (c - v[k + 2]) * follow + push[2];
       const ox = x, oz = z;
-      x += v[k] * STEP;
-      y += v[k + 1] * STEP;
-      z += v[k + 2] * STEP;
+      x += v[k] * step;
+      y += v[k + 1] * step;
+      z += v[k + 2] * step;
 
       let rests = false;
       const far = Math.sqrt(x * x + y * y + z * z);
