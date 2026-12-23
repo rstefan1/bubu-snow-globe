@@ -6,7 +6,11 @@
 const TABLET = Math.min(window.screen.width, window.screen.height) >= 600;
 const DEVICE = TABLET ? 'tableta' : 'telefonul';
 
-/** @returns {{id: string, text: string, arrow?: string}[]} */
+/**
+ * @param {boolean} touch
+ * @param {() => string} motion  'on' when the phone feels how it is moved, 'button' when it must be allowed first
+ * @returns {{id: string, text: string | (() => string), arrow?: string}[]}
+ */
 function steps(touch, motion) {
   const list = touch ? [
     { id: 'spin', arrow: 'spin', text: 'Pune degetul pe glob și trage-l <b>la stânga</b> sau <b>la dreapta</b>. Globul se învârte!' },
@@ -15,11 +19,11 @@ function steps(touch, motion) {
     { id: 'spin', arrow: 'spin', text: 'Ține apăsat pe glob și trage mouse-ul <b>la stânga</b> sau <b>la dreapta</b>. Globul se învârte!' },
     { id: 'tilt', arrow: 'tilt', text: 'Acum trage mouse-ul <b>în jos</b>, până când globul stă cu susul în jos. Apoi dă-i drumul!' }
   ];
-  if (motion) {
-    list.push({ id: 'motion', text: `Apasă pe <b>„Mișcă ${DEVICE}”</b>. Apoi scutură sau înclină ${DEVICE}, ca pe un glob adevărat!` });
-  } else {
-    list.push({ id: 'shake', text: touch ? 'Apasă pe <b>„Scutură”</b> și privește cum ninge peste sat.' : 'Apasă pe <b>„Scutură”</b> sau pe tasta <b>Spațiu</b> și privește cum ninge peste sat.' });
-  }
+  list.push({ id: 'shake', text: () => {
+    if (motion() === 'button') return `Apasă pe <b>„Fă ${DEVICE} glob!”</b> și dă-i voie, dacă te întreabă. Apoi scutură ${DEVICE}!`;
+    if (motion() === 'on') return `Scutură ${DEVICE}, ca pe un glob adevărat, sau apasă pe <b>„Scutură”</b>. Privește cum ninge peste sat!`;
+    return touch ? 'Apasă pe <b>„Scutură”</b> și privește cum ninge peste sat.' : 'Apasă pe <b>„Scutură”</b> sau pe tasta <b>Spațiu</b> și privește cum ninge peste sat.';
+  } });
   list.push({ id: 'near', text: touch ? 'Apasă pe <b>„Mai aproape”</b> sau depărtează două degete pe glob, ca să vezi casele de aproape.' : 'Apasă pe <b>„Mai aproape”</b> sau folosește rotița mouse-ului, ca să vezi casele de aproape.' });
   list.push({ id: 'choose', text: 'Apasă pe <b>„Decorează”</b> și alege ce punem în glob.' });
   return list;
@@ -30,7 +34,7 @@ const GREETINGS = ['Ce frumos ninge!', 'Învârte globul: în spatele dealului s
 export class Hints {
   /**
    * @param {{bubble: HTMLElement, text: HTMLElement, next: HTMLElement, arrows: HTMLElement}} parts
-   * @param {{touch: boolean, motion: boolean}} device
+   * @param {{touch: boolean, motion: () => string}} device
    */
   constructor(parts, device) {
     this.parts = parts;
@@ -59,17 +63,30 @@ export class Hints {
 
   next() {
     this.at++;
-    if (this.step) {
-      this.parts.next.hidden = false;
-      this.show(this.step.text, this.step.arrow);
-    } else this.say('Bravo! Acum globul este al tău. Joacă-te cum vrei!');
+    if (this.step) this.open();
+    else this.say('Bravo! Acum globul este al tău. Joacă-te cum vrei!');
   }
 
-  /** A message that closes by itself, after enough time to read it. */
+  open() {
+    const { text, arrow } = this.step;
+    this.parts.next.hidden = false;
+    this.show(typeof text === 'function' ? text() : text, arrow);
+  }
+
+  /** A message that closes by itself, after enough time to read it; then the steps go on. */
   say(text) {
     this.show(text);
     this.parts.next.hidden = true;
-    this.timer = setTimeout(() => this.close(), 2500 + 650 * text.split(' ').length);
+    this.timer = setTimeout(() => this.resume(), 2500 + 650 * text.split(' ').length);
+  }
+
+  resume() {
+    const step = this.step;
+    if (!step) this.close();
+    else if (step.finished === this.at) {
+      step.finished = undefined;
+      this.next();
+    } else this.open();
   }
 
   close() {

@@ -439,27 +439,23 @@ function connectButtons() {
   speaker.setAttribute('aria-pressed', String(!sound.muted));
   speaker.addEventListener('click', () => speaker.setAttribute('aria-pressed', String(sound.toggle())));
 
+  $('motion').querySelector('span').textContent = `Fă ${DEVICE} glob!`;
+  $('motion').addEventListener('click', allowMotion);
+}
+
+/** Only on iPhone and iPad; the button has nothing more to do after it was pressed. */
+async function allowMotion() {
   const button = $('motion');
-  button.hidden = !Motion.possible;
-  button.querySelector('span').textContent = `Mișcă ${DEVICE}`;
-  button.addEventListener('click', async () => {
-    if (motion.on) {
-      motion.stop();
-      button.setAttribute('aria-pressed', 'false');
-      return start();
-    }
-    button.disabled = true;
-    const answers = await motion.start();
-    button.disabled = false;
-    button.setAttribute('aria-pressed', String(answers));
-    if (answers) hints.done('motion');
-    else {
-      button.hidden = true;
-      hints.steps = hints.steps.filter(step => step.id !== 'motion');
-      hints.say('Aici nu merge mișcarea. Învârte globul cu degetul!');
-    }
-    start();
-  });
+  button.disabled = true;
+  const answers = await motion.ask();
+  showMotion(false);
+  hints.say(answers ? `Gata! Acum ${DEVICE} este un glob adevărat. Scutură și înclină!` : 'Aici nu merge mișcarea. Învârte globul cu degetul!');
+}
+
+function showMotion(needed) {
+  $('motion').hidden = !needed;
+  stage.arrange();
+  start();
 }
 
 // --- start ----------------------------------------------------------------------------------------
@@ -488,13 +484,17 @@ async function begin() {
 
   hold = new Hold(snow);
   sleigh = new Sleigh(globe, sound, start);
-  motion = new Motion(hold, snow, start, soundOfShaking);
-  hints = new Hints({ bubble: $('bubble'), text: $('bubble-text'), next: $('bubble-next'), arrows: $('arrows') }, { touch: TOUCH, motion: Motion.possible });
+  motion = new Motion(hold, snow, start, () => {
+    soundOfShaking();
+    hints.done('shake');
+  }, () => showMotion(false));
+  hints = new Hints({ bubble: $('bubble'), text: $('bubble-text'), next: $('bubble-next'), arrows: $('arrows') }, { touch: TOUCH, motion: () => (motion.heard ? 'on' : $('motion').hidden ? '' : 'button') });
   globe.evening = lightTarget;
   ['extras', 'flakes', 'amount', 'light'].forEach(applyChoice);
   buildOptions($('choices'), choices, applyChoice);
   listenToHands();
   connectButtons();
+  motion.start().then(showMotion);
 
   let waiting = 0;
   const resize = () => {
