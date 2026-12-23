@@ -57,7 +57,7 @@ void main() {
   float side = 0.86 + 0.26 * dot(m, vec3(-0.45, 0.62, 0.64));
   float glow = step(0.95, kind.y);
   vec3 daylight = a * gain * side * mix(vec3(1.27, 1.23, 1.18), dusk, evening);
-  vec3 lit = b * mix(0.05, 1.75, evening);
+  vec3 lit = b * mix(0.05, 2.4, evening);
   vec3 color = daylight + lit * (1.0 - glow) + glow * mix(a * 0.55, b * 1.5, evening);
   float small = step(0.01, kind.y) * (1.0 - glow);
   color += small * a * (0.35 + 0.65 * evening) * (1.1 + 0.9 * sin(time * 2.6 + twinkle));
@@ -249,7 +249,7 @@ export class Globe {
     for (let i = 0; i < snow.capacity; i++) {
       const shade = shades[i % shades.length];
       styles.set(shade, i * 4);
-      styles[i * 4 + 3] = 0.055 + 0.075 * Math.pow((i * 0.618) % 1, 1.6);
+      styles[i * 4 + 3] = 0.05 + 0.06 * Math.pow((i * 0.618) % 1, 1.6);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.flakeStyles);
     gl.bufferData(gl.ARRAY_BUFFER, styles, gl.STATIC_DRAW);

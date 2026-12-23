@@ -33,25 +33,22 @@ RIM = 4.1
 OUT = os.path.join(rig.OUT, 'village')
 PATTERNS = os.path.join(rig.CACHE, 'patterns')
 
-CHURCH = (.35, 1.0)
+# Few and big things: on a phone the whole globe is only as wide as the screen.
+CHURCH = (.1, .55, 20, 1.32)            # x, y, turn, size
 # x, y, turn in degrees (0 = front towards the viewer), size, wall painting
 HOUSES = [
-    (-1.75, -1.55, 14, 1.0, 'blue'),
-    (1.75, -1.7, -22, 1.0, 'brown'),
-    (-.55, -.75, 8, .92, 'green'),
-    (2.25, -.25, -40, .92, 'blue'),
-    (-2.55, -.1, 38, .92, 'brown'),
-    (1.15, -.5, -14, .84, 'green'),
-    (-1.5, 2.95, 205, .95, 'blue'),
-    (1.9, 2.55, 150, .95, 'brown'),
+    (-2.2, -1.6, 20, 1.6, 'blue'),
+    (2.2, -1.55, -24, 1.6, 'brown'),
+    (-2.65, .75, 52, 1.35, 'green'),
+    (-1.35, 2.85, 200, 1.5, 'brown'),
+    (1.75, 2.65, 152, 1.5, 'blue'),
 ]
-BARN = (3.1, .95, -70)
-WELL = (.55, -2.3)
-GATE = (-.28, -3.0)
-STACKS = [(-2.95, -1.45, .3), (2.85, -1.35, .32), (3.15, -.75, .25), (-.2, 3.4, .3), (.35, 3.1, .24)]
-ROAD = [(-.25, -3.95), (-.3, -3.2), (-.25, -2.6), (.1, -2.0), (.3, -1.45), (.25, -1.05), (.5, -.95), (1.5, -.95), (2.0, -.75),
-        (1.75, -.1), (1.0, .02), (.1, -.05), (-.75, .0), (-1.0, .45), (-.65, .75), (-.35, .85)]
-LANES = [[(-.2, -2.35), (-.9, -2.1), (-1.6, -2.0)], [(.3, -1.5), (-.2, -1.2), (-.5, -1.1)], [(.2, -1.9), (.9, -2.15), (1.6, -2.1)]]
+WELL = (.2, 3.3)
+GATE = (.0, -1.5)
+STACKS = [(-3.45, -.35, .36), (3.4, 1.1, .42)]
+ROAD = [(-.1, -3.95), (-.1, -3.0), (.02, -2.2), (.0, -1.5), (.25, -1.15), (.85, -1.0), (1.35, -.55), (1.1, -.3), (.3, -.62), (-.5, -.55), (-1.2, -.1), (-1.25, .35), (-.95, .5)]
+LANES = [[(-.05, -2.6), (-.9, -2.65), (-1.7, -2.45)], [(-.05, -2.5), (.9, -2.6), (1.7, -2.4)]]
+LANTERNS = [(-.95, -2.35), (.85, -1.95), (1.5, -.1), (-2.05, -.45), (.35, 2.75)]
 
 
 # --- quick shapes: the operators of Blender are slow with thousands of parts -----------------------
@@ -123,16 +120,15 @@ def ease(a, b, x):
 def wild(x, y):
     """The hills before the houses were built."""
     r = np.hypot(x, y)
-    d = np.hypot((x - CHURCH[0]) * .92, y - CHURCH[1])
-    high = 2.9 * np.exp(-(d / 1.8) ** 1.9)
-    high = high + 1.35 * np.exp(-(((x + 2.3) / 1.05) ** 2 + ((y - 1.45) / 1.15) ** 2))
-    high = high + .75 * np.exp(-(((x - 2.6) / 1.0) ** 2 + ((y - 1.1) / 1.0) ** 2))
-    high = high + .35 * np.exp(-(((x - 2.4) / 1.1) ** 2 + ((y + .6) / 1.0) ** 2))
-    high = high + .07 * np.sin(2.6 * x + 1.2) * np.sin(2.3 * y + .5) + .055 * np.sin(1.9 * x + .7) * np.cos(1.6 * y - .4) + .03 * np.sin(4.1 * x + 2.2 * y) + .02 * np.sin(5.3 * y - 2.7 * x + 1)
-    return .1 + high * (1 - .92 * ease(3.1, RIM + .15, r))
+    d = np.hypot(x - CHURCH[0], y - CHURCH[1])
+    high = 2.7 * np.exp(-(d / 2.2) ** 2.3)
+    high = high + 1.0 * np.exp(-(((x + 2.6) / 1.0) ** 2 + ((y - 1.0) / 1.1) ** 2))
+    high = high + .8 * np.exp(-(((x - 2.7) / 1.0) ** 2 + ((y - .7) / 1.0) ** 2))
+    high = high + .07 * np.sin(2.6 * x + 1.2) * np.sin(2.3 * y + .5) + .055 * np.sin(1.9 * x + .7) * np.cos(1.6 * y - .4) + .03 * np.sin(4.1 * x + 2.2 * y)
+    return .12 + high * (1 - .92 * ease(3.1, RIM + .15, r))
 
 
-PADS = [(CHURCH[0], CHURCH[1], .92, 1.6)] + [(x, y, .5 * s, .85 * s) for x, y, _, s, _ in HOUSES] + [(BARN[0], BARN[1], .4, .7), (*WELL, .15, .4)]
+PADS = [(CHURCH[0], CHURCH[1], 1.3, 2.0)] + [(x, y, .5 * s, .85 * s) for x, y, _, s, _ in HOUSES] + [(*WELL, .25, .6), (-1.3, -.5, .45, .8)]
 
 
 def land(x, y):
@@ -181,9 +177,9 @@ def terrain():
     item = solid(corners, faces, ground_paint(), smooth=True)
     item.name = 'land'
     spots = np.array(corners)
-    worn = np.exp(-(far_from(smooth_line(ROAD), spots[:, 0], spots[:, 1]) / .105) ** 4)
+    worn = np.exp(-(far_from(smooth_line(ROAD), spots[:, 0], spots[:, 1]) / .17) ** 4)
     for lane in LANES:
-        worn = np.maximum(worn, .75 * np.exp(-(far_from(smooth_line(lane), spots[:, 0], spots[:, 1]) / .06) ** 4))
+        worn = np.maximum(worn, .75 * np.exp(-(far_from(smooth_line(lane), spots[:, 0], spots[:, 1]) / .1) ** 4))
     layer = item.data.attributes.new('road', 'FLOAT', 'POINT')
     layer.data.foreach_set('value', worn.astype(np.float32))
     unfold(item, [(x, y) for x, y, _ in corners], 1.15)
@@ -238,8 +234,8 @@ def unfold(item, spots, weight=1.0):
     item['unfolded'] = True
 
 
-def pictured(name, path, tile, shine=.1, bump=0.0, tint=None):
-    """Paint from a picture placed by the 'paint' coordinates (cm); `tile` is its size in cm."""
+def pictured(name, path, tile, shine=.1, bright=0.0):
+    """Paint from a picture placed by the 'paint' coordinates (cm); `tile` is its size in cm. `bright` lifts dark colours."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     skin = material(name, roughness=.8)
@@ -253,7 +249,10 @@ def pictured(name, path, tile, shine=.1, bump=0.0, tint=None):
     picture = nodes.new('ShaderNodeTexImage')
     picture.image = bpy.data.images.load(path)
     links.new(size.outputs['Vector'], picture.inputs['Vector'])
-    links.new(picture.outputs['Color'], nodes['Principled BSDF'].inputs['Base Color'])
+    vivid = nodes.new('ShaderNodeHueSaturation')
+    vivid.inputs['Saturation'].default_value, vivid.inputs['Value'].default_value = 1 - bright * .3, 1 + bright
+    links.new(picture.outputs['Color'], vivid.inputs['Color'])
+    links.new(vivid.outputs['Color'], nodes['Principled BSDF'].inputs['Base Color'])
     return skin
 
 
@@ -394,8 +393,8 @@ def church():
     ring = lambda points, z: [(x, y, z) for x, y in points]
     stone = paint('stone', '#a49a8c', .08, bump=.8, scale=12, other='#cfc6b8')
     loft([ring(outward(outline, .05), -.12), ring(outward(outline, .05), .1), ring(outward(outline, .0), .13)], stone, smooth=False)
-    loft([ring(outline, .12), ring(outline, .3)], paint('plaster', '#cbb893', .08, bump=.5, scale=9, other='#b39a72'), smooth=False, weight=1.2)
-    fresco = pictured('fresco', os.path.join(PATTERNS, 'frescoes.png'), (3.6, .6))
+    loft([ring(outline, .12), ring(outline, .3)], paint('plaster', '#f1e2c0', .08, bump=.5, scale=9, other='#dcc597'), smooth=False, weight=1.2)
+    fresco = pictured('fresco', os.path.join(PATTERNS, 'frescoes.png'), (3.6, .6), bright=.3)
     loft([ring(outline, .3), ring(outline, .88)], fresco, smooth=False, weight=2.1)
     for x, y, a in ((-.98, -.37, -90), (-.45, -.37, -90), (-.98, .37, 90), (-.45, .37, 90)):
         box((x, y + (-.05 if y < 0 else .05), .3), (.11, .14, .62), stone, edge=.012)
@@ -414,7 +413,7 @@ def church():
     # The tower stands on two star shaped stones and carries its own flared hat.
     eight = [(math.cos((i + .5) * math.pi / 4), math.sin((i + .5) * math.pi / 4)) for i in range(8)]
     place = lambda r, z: [(.26 + x * r, y * r, z) for x, y in eight]
-    white = paint('plaster', '#cbb893', .08, bump=.5, scale=9, other='#b39a72')
+    white = paint('plaster', '#f1e2c0', .08, bump=.5, scale=9, other='#dcc597')
     box((.26, 0, 1.5), (.5, .5, .24), white, edge=.012)
     box((.26, 0, 1.68), (.44, .44, .18), white, (0, 0, 45), edge=.012)
     box((.26, 0, 1.635), (.56, .56, .03), snow(), edge=.012)
@@ -453,7 +452,7 @@ def house(kind, seed):
     ring = lambda points, z: [(x, y, z) for x, y in points]
     stone = paint('stone', '#a49a8c', .08, bump=.8, scale=12, other='#cfc6b8')
     loft([ring(outward(plan, .02), -.16), ring(outward(plan, .02), .07), ring(plan, .075)], stone, smooth=False, weight=.8)
-    loft([ring(plan, .07), ring(plan, h)], pictured('wall-' + kind, os.path.join(PATTERNS, f'house-{kind}.png'), (.66, .33)), smooth=False, weight=1.7)
+    loft([ring(plan, .07), ring(plan, h)], pictured('wall-' + kind, os.path.join(PATTERNS, f'house-{kind}.png'), (.66, .33), bright=.15), smooth=False, weight=1.7)
     # The porch (prispă): floor, posts and a carved rail.
     box((0, -d - .09, .04), (2 * w, .17, .08), wood, edge=.006)
     for i in range(6):
@@ -477,16 +476,6 @@ def house(kind, seed):
     box((.2, .07, .8), (.1, .1, .3), brick, edge=.006)
     box((.2, .07, .965), (.125, .125, .035), snow(), edge=.012, segments=2)
     box((0, -d - .29, .0), (.18, .22, .05), snow(), edge=.02, segments=2)
-
-
-def barn():
-    wood = paint('boards', '#5d3e29', .08, bump=.9, scale=11, other='#7d583c')
-    w, d, h = .38, .26, .36
-    box((0, 0, h / 2 - .04), (2 * w, 2 * d, h + .08), wood, edge=.004)
-    for i in range(13):
-        box((-w + i * w / 6, -d - .006, h / 2), (.045, .014, h), wood, edge=0)
-    box((0, -d - .014, .14), (.24, .015, .27), paint('beam', '#4a2f1d', .08), edge=.003)
-    flared_roof(split([(-w, -d), (w, -d), (w, d), (-w, d)], .15), .08, h, .74, (-.24, .24), 1.05, 5, 8, (.06, .97))
 
 
 def stack(r):
@@ -533,36 +522,18 @@ def gate():
     build(roof, Matrix.Rotation(math.pi / 2, 4, 'Z'))
 
 
-def fence(points, gap=.13):
-    wood = paint('fence', '#6d5341', .06, bump=.5, scale=10)
-    path = [Vector((*p, 0)) for p in points]
-    spots = []
-    for a, b in zip(path, path[1:]):
-        parts = max(1, round((b - a).length / gap))
-        spots += [a.lerp(b, k / parts) for k in range(parts)]
-    spots.append(path[-1])
-    spots = [at(p.x, p.y) for p in spots]
-    for p in spots:
-        item = rod(p - Vector((0, 0, .05)), p + Vector((0, 0, .17)), .014, wood, 4)
-        pebble(p + Vector((0, 0, .175)), (.02, .02, .014), snow(), 4, 3)
-    for a, b in zip(spots, spots[1:]):
-        for z in (.065, .13):
-            rod(a + Vector((0, 0, z)), b + Vector((0, 0, z)), .009, wood, 3)
-
-
-def lantern(x, y):
-    foot = at(x, y)
+def lantern():
     iron = paint('iron', '#22201f', .5)
-    rod(foot - Vector((0, 0, .05)), foot + Vector((0, 0, .42)), .013, iron, 6)
-    pebble(foot + Vector((0, 0, .46)), (.035, .035, .045), paint('window', '#ffb95e', .7, 1), 8, 6)['weight'] = 1.5
-    rod(foot + Vector((0, 0, .495)), foot + Vector((0, 0, .54)), .05, iron, 8, .008)
-    pebble(foot + Vector((0, 0, .525)), (.036, .036, .018), snow(), 8, 5)
+    rod((0, 0, -.05), (0, 0, .42), .015, iron, 6)
+    pebble((0, 0, .47), (.045, .045, .055), paint('window', '#ffb95e', .7, 1), 8, 6)['weight'] = 1.5
+    rod((0, 0, .51), (0, 0, .56), .062, iron, 8, .01)
+    pebble((0, 0, .545), (.045, .045, .022), snow(), 8, 5)
 
 
 def fir(x, y, high, seed):
     """A snowy fir: the same drooping tiers as the big one, with fewer corners."""
     before = set(bpy.context.scene.objects)
-    tiers = 6 if high > .9 else 5
+    tiers = 6 if high > 1.6 else 5
     kit.tree(x, y, high, high * .3, tiers, .62, seed, 14)
     for item in [item for item in bpy.context.scene.objects if item not in before]:
         item.location.z += float(land(x, y)) - .03
@@ -581,9 +552,9 @@ def fir(x, y, high, seed):
 def forest():
     """Firs in groups: on the hill to the left, on the slope behind the church and at the edges."""
     rng = random.Random(12)
-    groups = [(-2.35, 1.5, 1.0, .9, 17), (1.9, 1.35, .75, .55, 8), (.3, 2.45, .85, .35, 8), (-1.35, .85, .3, .45, 4), (3.15, 0.2, .3, .35, 3),
-              (-3.3, -.75, .3, .4, 3), (3.25, -1.9, .2, .25, 2), (-2.75, -2.35, .3, .22, 3)]
-    blocked = [(x, y, .58 * s) for x, y, _, s, _ in HOUSES] + [(BARN[0], BARN[1], .5), (*WELL, .5), (*CHURCH, 1.22)] + [(x, y, r + .12) for x, y, r in STACKS]
+    groups = [(-1.9, 1.75, .6, .4, 3), (-3.2, 1.9, .5, .6, 3), (2.5, .55, .7, .6, 4), (3.2, 1.9, .3, .4, 1), (-3.35, -1.0, .3, .3, 1), (3.4, -.45, .3, .3, 2),
+              (.2, 2.45, .5, .2, 1), (-.15, 3.75, .9, .2, 2)]
+    blocked = [(x, y, .62 * s) for x, y, _, s, _ in HOUSES] + [(*WELL, .5), (*CHURCH[:2], 1.62)] + [(x, y, r + .12) for x, y, r in STACKS]
     road = smooth_line(ROAD, 5)
     placed = []
     for cx, cy, rx, ry, count in groups:
@@ -592,10 +563,10 @@ def forest():
             tries += 1
             a, r = rng.random() * 6.28, math.sqrt(rng.random())
             x, y = cx + math.cos(a) * r * rx, cy + math.sin(a) * r * ry
-            high = rng.uniform(.65, 1.3)
-            if math.hypot(x, y) + high * .3 > 3.95 or any(math.hypot(x - p, y - q) < size + high * .24 for p, q, size in blocked):
+            high = rng.uniform(1.25, 2.1)
+            if math.hypot(x, y) + high * .27 > 3.95 or any(math.hypot(x - p, y - q) < size + high * .2 for p, q, size in blocked):
                 continue
-            if min(math.hypot(x - p.x, y - p.y) for p in road) < .3 or any(math.hypot(x - p, y - q) < (high + other) * .19 for p, q, other in placed):
+            if min(math.hypot(x - p.x, y - p.y) for p in road) < .42 or any(math.hypot(x - p, y - q) < (high + other) * .17 for p, q, other in placed):
                 continue
             placed.append((x, y, high))
             count -= 1
@@ -606,21 +577,15 @@ def forest():
 def village():
     terrain()
     place = lambda x, y, turn, size=1.0, up=0: Matrix.Translation(at(x, y, up)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Scale(size, 4)
-    build(church, place(*CHURCH, 24, .9))
+    build(church, place(*CHURCH))
     for i, (x, y, turn, size, kind) in enumerate(HOUSES):
         build(lambda: house(kind, i + 5), place(x, y, turn, size))
-    build(barn, place(*BARN))
-    build(well, place(*WELL, 12))
-    build(gate, place(*GATE, -4))
+    build(well, place(*WELL, 192, 1.35))
+    build(gate, place(*GATE, 0, 1.35))
     for x, y, r in STACKS:
         build(lambda: stack(r), place(x, y, 0))
-    fence([(-.78, -3.02), (-1.5, -2.85), (-2.2, -2.45)])
-    fence([(.24, -3.02), (1.0, -2.95), (1.9, -2.6), (2.45, -2.15)])
-    fence([(-2.55, -1.95), (-2.6, -1.3), (-2.3, -.9), (-1.5, -.95)])
-    fence([(.95, -1.25), (2.35, -1.05), (2.75, -.6)])
-    fence([(-2.3, 2.6), (-2.1, 3.2), (-1.4, 3.5), (-.7, 3.3)])
-    for x, y in ((-.55, -2.5), (.55, -1.55), (2.25, -.95), (.55, -.26), (-1.25, .2), (1.35, -2.45), (-1.25, -2.3)):
-        lantern(x, y)
+    for x, y in LANTERNS:
+        build(lantern, place(x, y, 0, 1.55))
     forest()
 
 
@@ -645,16 +610,17 @@ def small_bubu():
 
 
 def pair():
+    """Two deer on the flat top of the hill, one at each side of the church."""
     build(deer, Matrix())
-    build(deer, Matrix.Translation((4.4, 2.6, 0)) @ Matrix.Rotation(math.radians(150), 4, 'Z') @ Matrix.Scale(.78, 4))
+    build(deer, Matrix.Translation((-8.6, -.5, 0)) @ Matrix.Rotation(math.radians(165), 4, 'Z') @ Matrix.Scale(.85, 4))
 
 
 # name: maker, x, y, turn, size. Bubu comes first: her maker works on everything that is in the scene.
 EXTRAS = {
-    'bubu': (small_bubu, -1.4, -2.45, 10, .21),
-    'tree': (kit.fir, .28 - 1.0, -1.62, 0, .3),
-    'snowman': (kit.snowman, .95, -2.72, 6, .185),
-    'deer': (pair, 2.45, .62, 20, .125),
+    'bubu': (small_bubu, .3, -3.0, 8, .31),
+    'tree': (kit.fir, -.95, -2.95, 0, .4),
+    'snowman': (kit.snowman, 1.35, -2.75, 6, .27),
+    'deer': (pair, .95, -.66, 0, .18),
 }
 
 
@@ -687,11 +653,11 @@ def lamps():
         if skin.get('glow') == 1:
             skin.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 16
     # Floodlights in the snow around the church, turned to its walls.
-    foot = Matrix.Translation(at(*CHURCH)) @ Matrix.Rotation(math.radians(24), 4, 'Z') @ Matrix.Scale(.9, 4)
+    foot = Matrix.Translation(at(*CHURCH[:2])) @ Matrix.Rotation(math.radians(CHURCH[2]), 4, 'Z') @ Matrix.Scale(CHURCH[3], 4)
     for x, y in ((-.75, -.85), (.1, -1.0), (.8, -.8), (-.75, .85), (.1, 1.0), (.8, .8), (-1.7, 0)):
         spot = foot @ Vector((x, y, .1))
         data = bpy.data.lights.new('flood', 'SPOT')
-        data.energy, data.color, data.spot_size, data.spot_blend = 2.6, (1, .74, .44), math.radians(120), .9
+        data.energy, data.color, data.spot_size, data.spot_blend = 5.6, (1, .74, .44), math.radians(120), .9
         data.shadow_soft_size = .04
         item = bpy.data.objects.new('flood', data)
         bpy.context.scene.collection.objects.link(item)
@@ -895,7 +861,7 @@ def preview(samples, turn):
     item.location = (math.sin(a) * 60 * math.cos(tilt), -math.cos(a) * 60 * math.cos(tilt), 2.6 + 60 * math.sin(tilt))
     item.rotation_euler = (math.pi / 2 - tilt, 0, a)
     scene.camera = item
-    scene.render.resolution_x, scene.render.resolution_y = 1000, 800
+    scene.render.resolution_x, scene.render.resolution_y = 800, 640
     scene.render.film_transparent = False
     rig.render(f'village/preview-{sys.argv[-1]}', samples)
 
@@ -913,9 +879,9 @@ def icons(samples):
     scene.collection.objects.link(item)
     scene.camera = item
     # name: height of the middle, width of the view, turn of the camera
-    for name, (middle, wide, turn) in {'bubu': (.33, 1.05, 14), 'tree': (.75, 1.75, 0), 'snowman': (.44, 1.1, 6), 'deer': (.36, 1.15, 14)}.items():
+    for name, (middle, wide, turn) in {'bubu': (.46, 1.5, 14), 'tree': (1.0, 2.35, 0), 'snowman': (.63, 1.6, 6), 'deer': (.55, 1.7, 14)}.items():
         _, x, y, _, _ = EXTRAS[name]
-        aim = at(x + (.25 if name == 'deer' else 0), y, middle)
+        aim = at(x, y, middle)
         a, tilt = math.radians(turn), math.radians(12)
         data.lens = 36 * 14 / wide
         item.location = aim + Vector((math.sin(a) * math.cos(tilt), -math.cos(a) * math.cos(tilt), math.sin(tilt))) * 14

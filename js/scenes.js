@@ -25,7 +25,7 @@ export const SCENES = [
     folder: 'assets/village/',
     extras: [
       { id: 'bubu', title: 'Bubu', image: 'assets/icons/bubu.jpg', on: true },
-      { id: 'tree', title: 'Brad împodobit', image: 'assets/icons/tree.jpg', on: true },
+      { id: 'tree', title: 'Brad', image: 'assets/icons/tree.jpg', on: true },
       { id: 'snowman', title: 'Om de zăpadă', image: 'assets/icons/snowman.jpg', on: false },
       { id: 'deer', title: 'Cerbi', image: 'assets/icons/deer.jpg', on: false }
     ]
