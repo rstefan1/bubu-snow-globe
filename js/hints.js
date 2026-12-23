@@ -20,6 +20,7 @@ function steps(touch, motion) {
   } else {
     list.push({ id: 'shake', text: touch ? 'Apasă pe <b>„Scutură”</b> și privește cum ninge peste sat.' : 'Apasă pe <b>„Scutură”</b> sau pe tasta <b>Spațiu</b> și privește cum ninge peste sat.' });
   }
+  list.push({ id: 'near', text: touch ? 'Apasă pe <b>„Mai aproape”</b> sau depărtează două degete pe glob, ca să vezi casele de aproape.' : 'Apasă pe <b>„Mai aproape”</b> sau folosește rotița mouse-ului, ca să vezi casele de aproape.' });
   list.push({ id: 'choose', text: 'Apasă pe <b>„Decorează”</b> și alege ce punem în glob.' });
   return list;
 }

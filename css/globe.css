@@ -125,10 +125,12 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: 18px; }
 [data-shape="tall"] #bubble img { display: block; border-radius: 50%; background: #cfe0ee; width: 58px; height: 58px; grid-row: span 2; align-self: start; }
 [data-shape="tall"] #bubble p { font-size: 17px; }
 [data-shape="tall"] #bubble-next { justify-self: end; min-height: 40px; margin-top: 5px; }
-[data-shape="tall"] nav { width: min(calc(100vw - 2 * var(--edge)), 560px); flex-wrap: wrap; }
-[data-shape="tall"] nav button { flex: 1 1 40%; padding: 0 8px; min-height: 54px; font-size: 17px; }
+[data-shape="tall"] nav { width: min(calc(100vw - 2 * var(--edge)), 560px); flex-wrap: wrap; gap: 8px; }
+[data-shape="tall"] nav button { flex: 1 1 30%; flex-direction: column; gap: 1px; padding: 5px 4px 6px; min-height: 58px; font-size: 15px; line-height: 1.2; }
+[data-shape="tall"] nav button svg { width: 26px; height: 26px; }
+[data-shape="tall"] nav #motion, [data-shape="tall"] nav #decorate { flex: 1 1 40%; flex-direction: row; gap: 8px; min-height: 50px; font-size: 16px; }
 [data-shape="tall"] #panel { top: auto; bottom: 0; left: 0; right: 0; transform: none; width: 100%; padding: 14px max(14px, calc(50vw - 300px)) max(16px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
-.has-panel #bubble, .has-panel #arrows, [data-shape="tall"].has-panel #bubu { visibility: hidden; }
+.has-panel #bubble, .has-panel #arrows, .is-near #bubble, .is-near #arrows, .is-near #bubu, [data-shape="tall"].has-panel #bubu { visibility: hidden; }
 [data-shape="tall"] .things { grid-template-columns: repeat(4, 1fr); gap: 7px; }
 [data-shape="tall"] .thing { font-size: 13px; }
 [data-shape="tall"] .thing img { height: 66px; }

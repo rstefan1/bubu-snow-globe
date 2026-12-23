@@ -11,7 +11,7 @@ import { Motion } from './motion.js';
 import { buildOptions, readChoices } from './options.js';
 import { AMOUNTS, FLAKES, SCENES } from './scenes.js';
 import { Snow } from './snow.js';
-import { Stage } from './stage.js';
+import { NEAREST, Stage } from './stage.js';
 
 const $ = id => document.getElementById(id);
 
@@ -223,6 +223,40 @@ function start() {
   window.requestAnimationFrame(frame);
 }
 
+// --- nearer -----------------------------------------------------------------------------------------
+
+const NEAR = 1.75;
+let approach = 0;
+
+/** @param {number} zoom  1 = the whole table */
+function setZoom(zoom) {
+  stage.zoom = clamp(zoom, 1, NEAREST);
+  if (stage.zoom < 1.04) stage.zoom = 1;
+  const near = stage.zoom > 1;
+  const button = $('near');
+  if ((button.getAttribute('aria-pressed') === 'true') !== near) {
+    button.setAttribute('aria-pressed', String(near));
+    button.querySelector('span').textContent = near ? 'Tot globul' : 'Mai aproape';
+    document.documentElement.classList.toggle('is-near', near);
+  }
+  if (near) hints.done('near');
+  stage.arrange();
+  start();
+}
+
+/** Go nearer or back in a third of a second; slow devices jump. */
+function glide(to) {
+  cancelAnimationFrame(approach);
+  if (weak || speed.step || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setZoom(to);
+  const from = stage.zoom, begun = window.performance.now();
+  const go = now => {
+    const part = clamp((now - begun) / 350, 0, 1);
+    setZoom(part < 1 ? from + (to - from) * part * part * (3 - 2 * part) : to);
+    if (part < 1) approach = window.requestAnimationFrame(go);
+  };
+  approach = window.requestAnimationFrame(go);
+}
+
 // --- hands ----------------------------------------------------------------------------------------
 
 /** iPhones and iPads before iOS 13 know only touches: tell them as the newer pointer events. */
@@ -252,9 +286,21 @@ function checkGap() {
 function listenToHands() {
   const area = $('hand');
   let finger = null, x = 0, y = 0, time = 0, turned = 0;
+  // The second finger: pinching brings the village nearer.
+  let second = null, sx = 0, sy = 0, apart = 0, zoom = 1;
+  const span = () => Math.max(20, Math.hypot(sx - x, sy - y));
 
   if (!window.PointerEvent) speakPointer(area);
   area.addEventListener('pointerdown', event => {
+    if (finger !== null && second === null && event.pointerType === 'touch') {
+      second = event.pointerId;
+      sx = event.clientX; sy = event.clientY;
+      apart = span();
+      zoom = stage.zoom;
+      cancelAnimationFrame(approach);
+      hold.release();
+      return;
+    }
     if (finger !== null || (event.pointerType === 'mouse' && event.button !== 0) || !stage.onGlobe(event.clientX, event.clientY)) return;
     finger = event.pointerId;
     try { area.setPointerCapture(finger); } catch (error) { /* already lifted */ }
@@ -265,6 +311,12 @@ function listenToHands() {
     event.preventDefault();
   });
   area.addEventListener('pointermove', event => {
+    if (second !== null) {
+      if (event.pointerId === second) { sx = event.clientX; sy = event.clientY; }
+      else if (event.pointerId === finger) { x = event.clientX; y = event.clientY; }
+      else return;
+      return setZoom(zoom * span() / apart);
+    }
     if (event.pointerId !== finger) {
       if (finger === null && event.pointerType === 'mouse') {
         const over = stage.onGlobe(event.clientX, event.clientY);
@@ -280,13 +332,20 @@ function listenToHands() {
     start();
   });
   const up = event => {
-    if (event.pointerId !== finger) return;
-    finger = null;
+    if (event.pointerId !== finger && event.pointerId !== second) return;
+    // After a pinch both fingers must be lifted before the next turn.
+    finger = second = null;
     hold.release();
     area.classList.remove('is-holding');
     start();
   };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => area.addEventListener(name, up));
+  area.addEventListener('wheel', event => {
+    event.preventDefault();
+    cancelAnimationFrame(approach);
+    // Firefox counts lines, the others pixels.
+    setZoom(stage.zoom * Math.exp(clamp(-event.deltaY * (event.deltaMode ? 0.05 : 0.0016), -0.25, 0.25)));
+  }, { passive: false });
   // Older iPads scroll the page in spite of touch-action.
   area.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
 
@@ -301,7 +360,9 @@ function listenToHands() {
       hold.keys[key[0]] = key[1];
       event.preventDefault();
       start();
-    } else if (event.key === ' ' && !event.repeat && !(event.target.closest && event.target.closest('button, a'))) {
+    } else if (event.key === '+' || event.key === '=') glide(NEAR);
+    else if (event.key === '-') glide(1);
+    else if (event.key === ' ' && !event.repeat && !(event.target.closest && event.target.closest('button, a'))) {
       event.preventDefault();
       shake();
     }
@@ -339,9 +400,10 @@ function openPanel(open) {
 function connectButtons() {
   $('shake').addEventListener('click', shake);
   $('over').addEventListener('click', () => { hold.turnOver(); start(); });
+  $('near').addEventListener('click', () => glide(stage.zoom > 1 ? 1 : NEAR));
   $('decorate').addEventListener('click', () => openPanel($('panel').hidden));
   $('panel-close').addEventListener('click', () => openPanel(false));
-  $('help').addEventListener('click', () => { openPanel(false); hints.start(); });
+  $('help').addEventListener('click', () => { openPanel(false); glide(1); hints.start(); });
   $('bubu').addEventListener('click', () => {
     const body = $('bubu');
     body.classList.remove('is-hopping');

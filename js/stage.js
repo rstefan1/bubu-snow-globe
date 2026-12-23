@@ -24,6 +24,10 @@ const ROOM = { left: 9.8, right: 12.5, top: 11.5, bottom: 10.5 };
 
 /** The glass is 10.4 cm wide and ends this high above the aim, when the globe stands. */
 const TOP = FOOT + 8.4 - AIM;
+/** The middle of the village above the aim, the place to look at from near. */
+const VILLAGE = FOOT + 2.9 - AIM;
+
+export const NEAREST = 2.4;
 
 /** Picture position of a point on the table. */
 function onTable(x, y) {
@@ -41,6 +45,8 @@ export class Stage {
     this.globe = globe;
     this.shape = '';
     this.scale = 1;
+    /** How near the viewer is: 1 shows the table, more goes towards the village. */
+    this.zoom = 1;
     /** Canvas pixels for a CSS pixel, and the most pixels the canvas may have (main.js). */
     this.density = 1;
     this.most = 1e6;
@@ -77,6 +83,12 @@ export class Stage {
         if (free < aimX + 5.6 * scale) aimX = docked ? free / 2 : Math.max(free / 2, width - 19.95 * scale);
       }
     }
+    if (this.zoom > 1) {
+      const near = clamp((this.zoom - 1) / 0.6, 0, 1);
+      scale *= this.zoom;
+      aimX += ((left + right) / 2 - aimX) * near;
+      aimY += ((top + bottom) / 2 + VILLAGE * scale - aimY) * near;
+    }
     this.scale = scale;
     this.width = width;
     this.height = height;
@@ -92,7 +104,7 @@ export class Stage {
     const half = aimX / scale;
     const size = tall ? 0.26 : 0.45;
     let near = -15;
-    while (tall && near < -6.5 && aimY - onTable(0, near).y * scale > nav.offsetTop - 6) near += 0.5;
+    while (tall && near < -6.5 && aimY - onTable(0, near).y * scale > nav.offsetTop - 6 && this.zoom === 1) near += 0.5;
     const spot = tall ? onTable(-3.6, near) : onTable(-clamp(half - 4.2, 8.4, 11.8), 1.5);
     const cm = scale * spot.near * size;
     bubu.style.width = BUBU.width * cm + 'px';
