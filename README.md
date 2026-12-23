@@ -70,8 +70,8 @@ The renders use the free (CC0) models, textures and panoramas of Poly Haven, kep
 In `lumea-lui-bubu`:
 
 ```sh
-git submodule add https://github.com/rstefan1/bubu-snow-globe.git globe
-git config -f .gitmodules submodule.globe.branch master
+git submodule add https://github.com/rstefan1/bubu-snow-globe.git snow-globe
+git config -f .gitmodules submodule.snow-globe.branch master
 ```
 
-then add a building with `url: "globe/"` in `data/places.js`.
+then add a building with `url: "snow-globe/"` in `data/places.js`.
