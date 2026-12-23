@@ -14,13 +14,20 @@ import { Snow } from './snow.js';
 import { Stage } from './stage.js';
 
 const $ = id => document.getElementById(id);
+
+const SLOW_KEY = 'bubu-snow-globe:slow';
+const MONTH = 30 * 24 * 3600 * 1000;
+
+/** Not every browser tells how strong the device is; one that was too slow is remembered for a month. */
+function wasSlow() {
+  try { return Date.now() - Number(window.localStorage.getItem(SLOW_KEY)) < MONTH; } catch (error) { return false; }
+}
 const TOUCH = window.matchMedia('(pointer: coarse)').matches;
 const params = new URLSearchParams(window.location.search);
 
 /** Old or small devices get smaller pictures and fewer flakes from the start. */
-const WEAK = params.has('slab') || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2;
-const FLAKES_MOST = WEAK ? 900 : TOUCH ? 2000 : 2800;
-const PIXELS_MOST = WEAK ? 0.7e6 : 2.4e6;
+let weak = params.has('slab') || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2 || wasSlow();
+const flakesMost = () => (weak ? 900 : TOUCH ? 2000 : 2800);
 
 const choices = readChoices();
 const scene = SCENES.find(item => item.id === choices.scene);
@@ -58,12 +65,13 @@ function blackPicture() {
 
 async function load() {
   const most = globe.gl.getParameter(globe.gl.MAX_TEXTURE_SIZE);
-  const small = WEAK || most < 4096 ? '-small' : '';
+  const small = weak || most < 4096 ? '-small' : '';
+  const light = weak ? '-small' : '';
   const folder = scene.folder;
   const files = [
-    bytes(folder + 'heights.bin').then(data => { snow = new Snow(FLAKES_MOST, new Uint8Array(data)); }),
-    bytes(folder + 'village.bin').then(data => globe.addModel('scene', data)),
-    bytes(folder + 'extras.bin').then(data => globe.addModel('extras', data)),
+    bytes(folder + 'heights.bin').then(data => { snow = new Snow(flakesMost(), new Uint8Array(data)); }),
+    bytes(`${folder}village${light}.bin`).then(data => globe.addModel('scene', data)),
+    bytes(`${folder}extras${light}.bin`).then(data => globe.addModel('extras', data)),
     bytes('assets/base.bin').then(data => globe.addModel('base', data)),
     picture(`${folder}village-day${small}.jpg`).then(image => globe.addTexture('sceneDay', image)),
     picture(`${folder}village-lamps${small}.jpg`).then(image => globe.addTexture('sceneLamps', image)),
@@ -91,12 +99,20 @@ function dressRoom() {
   const show = (image, url) => {
     if (image.getAttribute('src') !== url) image.src = url;
   };
-  show(day, `assets/table-${shape}.jpg`);
+  const small = weak ? '-small' : '';
+  show(day, `assets/table-${shape}${small}.jpg`);
   if (night) {
-    show(dark, `assets/table-${shape}-evening.jpg`);
+    show(dark, `assets/table-${shape}-evening${small}.jpg`);
     show($('bubu-evening'), 'assets/bubu-evening' + (webp ? '.webp' : '.png'));
   }
   root.dataset.light = choices.light;
+}
+
+/** Slow devices draw fewer flakes, but never so few that it no longer snows. */
+function setAmount() {
+  const part = AMOUNTS.find(item => item.id === choices.amount).part;
+  snow.setCount(Math.max(160, flakesMost() * part * [1, 1, 0.65, 0.42, 0.28][speed.step]));
+  if (weak || speed.step > 1) snow.pace = 1 / 30;
 }
 
 let webp = true;
@@ -104,7 +120,7 @@ let webp = true;
 function applyChoice(what) {
   if (what === 'extras') globe.shown = scene.extras.map(extra => choices.extras[extra.id]);
   if (what === 'flakes') globe.setFlakes(snow, FLAKES.find(item => item.id === choices.flakes).shades);
-  if (what === 'amount') snow.setCount(FLAKES_MOST * AMOUNTS.find(item => item.id === choices.amount).part);
+  if (what === 'amount') setAmount();
   if (what === 'light') {
     lightTarget = evening() ? 1 : 0;
     dressRoom();
@@ -115,18 +131,45 @@ function applyChoice(what) {
 
 // --- the loop -------------------------------------------------------------------------------------
 
-const speed = { sum: 0, frames: 0, skip: 30, lowest: WEAK ? 0.6 : 0.75 };
+const speed = { sum: 0, frames: 0, skip: 12, step: 0 };
+const SLOWEST = 4;
 
-/** Too slow for a second: draw fewer pixels. It never goes up again, so the picture does not jump. */
+/** The device proved to be slow while playing: change to the small files without stopping the game. */
+function lighten() {
+  if (speed.step >= SLOWEST) {
+    try { window.localStorage.setItem(SLOW_KEY, String(Date.now())); } catch (error) { /* asked again next time */ }
+  }
+  if (weak) return;
+  weak = true;
+  const folder = scene.folder;
+  const change = (file, use) => file.then(use).then(start, () => { /* the big one stays */ });
+  change(bytes(`${folder}village-small.bin`), data => globe.addModel('scene', data));
+  change(bytes(`${folder}extras-small.bin`), data => globe.addModel('extras', data));
+  [['sceneDay', 'village-day'], ['sceneLamps', 'village-lamps'], ['extrasDay', 'extras-day'], ['extrasLamps', 'extras-lamps']].forEach(([name, file]) => {
+    change(picture(`${folder}${file}-small.jpg`), image => globe.addTexture(name, image));
+  });
+}
+
+/**
+ * Too slow for a moment: draw fewer pixels and, further on, fewer flakes. It never goes up again,
+ * so the picture does not jump.
+ */
 function watchSpeed(seconds) {
   if (speed.skip > 0) { speed.skip--; return; }
   speed.sum += seconds;
-  if (++speed.frames < 45) return;
+  if (++speed.frames < 6 || speed.sum < 0.7) return;
   const mean = speed.sum / speed.frames;
   speed.sum = speed.frames = 0;
-  if (mean > 0.026 && stage.density > speed.lowest) {
-    stage.density = Math.max(speed.lowest, stage.density * 0.78);
-    speed.skip = 20;
+  if (mean > 0.026 && speed.step < SLOWEST) {
+    const steps = mean > 0.055 ? 2 : 1;
+    speed.step = Math.min(SLOWEST, speed.step + steps);
+    stage.density = Math.max(0.75, stage.density * Math.pow(0.8, steps));
+    stage.most = Math.max(0.25e6, stage.most * Math.pow(0.64, steps));
+    if (speed.step > 1) {
+      lighten();
+      setAmount();
+    }
+    speed.skip = 4;
     stage.arrange();
   }
 }
@@ -141,7 +184,7 @@ function frame(now) {
   last = now;
   // After a pause (another tab) the first step must be small.
   const seconds = clamp(gone, 0.001, 0.05);
-  if (gone < 0.2) watchSpeed(gone);
+  if (gone < 0.6) watchSpeed(gone);
   motion.update(seconds);
   hold.update(seconds);
   snow.update(seconds, hold.pose, hold.gravity);
@@ -162,12 +205,13 @@ let twinkling = 0;
 function twinkle() {
   clearTimeout(twinkling);
   const lamps = scene.extras.some(extra => extra.id === 'tree' && choices.extras.tree);
-  if (running || !lamps || document.hidden) return;
+  // The slowest devices rest completely.
+  if (running || !lamps || document.hidden || globe.slow || speed.step >= SLOWEST) return;
   twinkling = setTimeout(() => {
     if (running) return;
     draw(window.performance.now());
     twinkle();
-  }, WEAK ? 250 : 100);
+  }, weak ? 250 : 100);
 }
 
 function start() {
@@ -175,7 +219,7 @@ function start() {
   if (running || !snow || document.hidden) return;
   running = true;
   last = window.performance.now();
-  speed.skip = Math.max(speed.skip, 8);
+  speed.skip = Math.max(speed.skip, 3);
   window.requestAnimationFrame(frame);
 }
 
@@ -341,14 +385,11 @@ async function begin() {
   checkGap();
   const canvas = $('globe');
   try {
-    globe = new Globe(canvas);
+    globe = new Globe(canvas, wasSlow());
+    weak = weak || globe.slow || globe.old;
     stage = new Stage({ room: $('room'), canvas, bubu: $('bubu'), nav: document.querySelector('nav'), panel: $('panel'), root: document.documentElement }, globe);
-    const density = () => {
-      const wish = Math.min(window.devicePixelRatio || 1, WEAK ? 1.25 : 2);
-      const area = window.innerWidth * window.innerHeight * 0.75;
-      return Math.min(wish, Math.sqrt(PIXELS_MOST / area));
-    };
-    stage.density = density();
+    stage.density = Math.min(window.devicePixelRatio || 1, globe.slow ? 1 : weak ? 1.25 : 2);
+    stage.most = globe.slow ? 0.3e6 : weak ? 0.7e6 : 2.4e6;
     stage.onShape = dressRoom;
     stage.arrange();
     await load();

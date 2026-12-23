@@ -119,6 +119,9 @@ def table():
                 picture = picture * (1 + pool * mask * np.array((.75, .5, .22), np.float32))
             cut = picture[int((FRAME / 2 - top) * CM):int((FRAME / 2 - bottom) * CM), int((left + FRAME / 2) * CM):int((right + FRAME / 2) * CM)]
             save(cut, f'table-{name}{"-evening" if evening else ""}.jpg', 82)
+            # For devices with little memory: a quarter of the pixels.
+            half = cv2.resize(cut, (cut.shape[1] // 2, cut.shape[0] // 2), interpolation=cv2.INTER_AREA)
+            save(half, f'table-{name}{"-evening" if evening else ""}-small.jpg', 84)
             if name == 'wide' and not evening:
                 middle = empty[int(SIZE * .16):int(SIZE * .84), int(SIZE * .16):int(SIZE * .84)]
                 save(cv2.resize(cv2.GaussianBlur(middle, (0, 0), 10), (256, 256), interpolation=cv2.INTER_AREA), 'backdrop.jpg', 86)
@@ -196,7 +199,8 @@ def village():
                 size = size if light == 'day' else size // 2
                 small = cv2.resize(soft, (size, size), interpolation=cv2.INTER_AREA)
                 save(small, f'village/{name}-{light}{"-small" if index else ""}.jpg', 86 if light == 'day' else 80)
-        copy(os.path.join(folder, name + '.bin'), f'village/{name}.bin')
+        for part in (name, name + '-small'):
+            copy(os.path.join(folder, part + '.bin'), f'village/{part}.bin')
     copy(os.path.join(folder, 'heights.bin'), 'village/heights.bin')
 
 

@@ -2,6 +2,7 @@
 
   blender -b -P village.py -- <village|extras> [samples]      bake and export
   blender -b -P village.py -- preview [samples] [turn]        an ordinary picture, for a quick look
+  blender -b -P village.py -- <village|extras> light          after a bake: the same with fewer triangles
   blender -b -P village.py -- icons [samples]                 the pictures on the buttons of the figurines
 
 One unit is one centimetre inside the globe; z = 0 is the edge of the base and the glass is a
@@ -801,6 +802,51 @@ def export(item, name, groups=None):
     print(f'## {name}: {len(vertices)} vertices, {len(indices) // 3} triangles')
 
 
+def lighter(name):
+    """For weak devices: the baked picture on a mesh with fewer than half of the triangles."""
+    data = open(os.path.join(OUT, name + '.bin'), 'rb').read()
+    vertices, indices, size, groups = struct.unpack_from('<IIfI', data)
+    table = np.frombuffer(data, '<u4', groups * 2, 16).reshape(-1, 2)
+    kind = np.dtype([('spot', '<i2', 3), ('look', 'u1', 2), ('normal', 'i1', 3), ('phase', 'u1'), ('uv', '<u2', 2)])
+    rows = np.frombuffer(data, kind, vertices, 16 + 8 * groups)
+    order = np.frombuffer(data, '<u2', indices, 16 + 8 * groups + 16 * vertices)
+    spots, corner = np.unique(rows['spot'], axis=0, return_inverse=True)
+    faces, corner = [], corner.ravel()
+    for face in order.reshape(-1, 3):
+        faces.append(tuple(int(corner[i]) for i in face))
+    good = [i for i, face in enumerate(faces) if len(set(face)) == 3]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([(x / 32767 * size, -z / 32767 * size, y / 32767 * size) for x, y, z in spots.astype(float)], [], [faces[i] for i in good])
+    item = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(item)
+    looks = {}
+    group = np.zeros(len(faces), int)
+    for index, (first, count) in enumerate(table):
+        group[first // 3:(first + count) // 3] = index
+    mark = mesh.attributes.new('group', 'INT', 'FACE')
+    layer = mesh.uv_layers.new(name='bake')
+    for place, i in enumerate(good):
+        look = tuple(int(v) for v in rows['look'][order[i * 3]])
+        if look not in looks:
+            skin = bpy.data.materials.new('look')
+            skin['shine'], skin['glow'] = look[0] / 255, look[1] / 255
+            looks[look] = len(mesh.materials)
+            mesh.materials.append(skin)
+        face = mesh.polygons[place]
+        face.material_index, face.use_smooth = looks[look], True
+        mark.data[place].value = int(group[i])
+        for step, loop in enumerate(face.loop_indices):
+            u, v = rows['uv'][order[i * 3 + step]]
+            layer.data[loop].uv = (u / 65535, 1 - v / 65535)
+    mesh.set_sharp_from_angle(angle=math.radians(50))
+    bpy.context.view_layer.objects.active = item
+    item.select_set(True)
+    less = item.modifiers.new('less', 'DECIMATE')
+    less.ratio, less.use_collapse_triangulate = .42, True
+    bpy.ops.object.modifier_apply(modifier='less')
+    export(item, name + '-small', groups)
+
+
 def heights(item, count=128):
     """The surface seen from above, as uint8 in steps of 1/36 cm, on a square of 2 x 4.4 cm."""
     grid = bytearray()
@@ -891,12 +937,15 @@ def icons(samples):
 
 def main():
     words = rig.arguments()
-    what, samples = words[0], int(words[1]) if len(words) > 1 else 128
+    light = words[1:] == ['light']
+    what, samples = words[0], int(words[1]) if len(words) > 1 and not light else 128
     rig.reset()
     if what == 'preview':
         return preview(samples, float(words[2]) if len(words) > 2 else 0)
     if what == 'icons':
         return icons(samples)
+    if light:
+        return lighter(what)
     size = int(os.environ.get('BAKE_SIZE', 2048))
     count = None
     if what == 'village':

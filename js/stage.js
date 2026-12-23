@@ -41,8 +41,9 @@ export class Stage {
     this.globe = globe;
     this.shape = '';
     this.scale = 1;
-    /** Canvas pixels for a CSS pixel; lowered by main.js on slow devices. */
+    /** Canvas pixels for a CSS pixel, and the most pixels the canvas may have (main.js). */
     this.density = 1;
+    this.most = 1e6;
     this.onShape = () => {};
   }
 
@@ -107,7 +108,8 @@ export class Stage {
     canvas.style.top = top + 'px';
     canvas.style.width = right - left + 'px';
     canvas.style.height = bottom - top + 'px';
-    this.globe.resize(right - left, bottom - top, this.density, scale, aimX - left, aimY - top);
+    const density = Math.min(this.density, Math.sqrt(this.most / ((right - left) * (bottom - top))));
+    this.globe.resize(right - left, bottom - top, density, scale, aimX - left, aimY - top);
 
     root.style.setProperty('--cm', scale + 'px');
     root.style.setProperty('--globe-x', aimX + 'px');

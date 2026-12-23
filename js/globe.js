@@ -183,13 +183,37 @@ function program(gl, vertex, fragment) {
   return names;
 }
 
+/** Asks on another canvas, because the answer decides how the real one is opened. */
+function drawnByProcessor() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) return false;
+  const names = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  const end = gl.getExtension('WEBGL_lose_context');
+  if (end) end.loseContext();
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 export class Globe {
-  /** @param {HTMLCanvasElement} canvas */
-  constructor(canvas) {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {boolean} plain  without smooth edges, for a device that was too slow before
+   */
+  constructor(canvas, plain) {
     this.canvas = canvas;
     const wishes = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false, powerPreference: 'default' };
-    const gl = canvas.getContext('webgl', wishes) || canvas.getContext('experimental-webgl', wishes);
+    const open = more => {
+      const all = Object.assign({}, wishes, more);
+      return canvas.getContext('webgl', all) || canvas.getContext('experimental-webgl', all);
+    };
+    /** No graphics card: the processor draws, so everything must be lighter. */
+    this.slow = drawnByProcessor();
+    const gl = open({ antialias: !this.slow && !plain });
     if (!gl) throw new Error('WebGL is missing');
+    /** The graphics of phones and tablets from before about 2015, such as the first iPad Air. */
+    this.old = gl.getParameter(gl.MAX_TEXTURE_SIZE) <= 4096;
     this.gl = gl;
     this.solid = program(gl, SOLID_V, SOLID_F);
     this.back = program(gl, GLASS_V, BACK_F);
@@ -235,6 +259,11 @@ export class Globe {
     const gl = this.gl;
     const view = new DataView(data);
     const vertices = view.getUint32(0, true), indices = view.getUint32(4, true);
+    const before = this.models[name];
+    if (before) {
+      gl.deleteBuffer(before.vertices);
+      gl.deleteBuffer(before.indices);
+    }
     const model = { size: view.getFloat32(8, true), groups: [], vertices: gl.createBuffer(), indices: gl.createBuffer() };
     const groups = view.getUint32(12, true);
     let at = 16;
