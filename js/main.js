@@ -181,10 +181,35 @@ function start() {
 
 // --- hands ----------------------------------------------------------------------------------------
 
+/** iPhones and iPads before iOS 13 know only touches: tell them as the newer pointer events. */
+function speakPointer(area) {
+  const names = { touchstart: 'pointerdown', touchmove: 'pointermove', touchend: 'pointerup', touchcancel: 'pointercancel' };
+  Object.keys(names).forEach(name => area.addEventListener(name, event => {
+    event.preventDefault();
+    for (let i = 0; i < event.changedTouches.length; i++) {
+      const touch = event.changedTouches[i], told = new Event(names[name]);
+      Object.assign(told, { pointerId: touch.identifier, pointerType: 'touch', button: 0, clientX: touch.clientX, clientY: touch.clientY });
+      area.dispatchEvent(told);
+    }
+  }, { passive: false }));
+}
+
+/** Does this browser leave spaces between the parts of a row? */
+function checkGap() {
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+  row.appendChild(document.createElement('i'));
+  row.appendChild(document.createElement('i'));
+  document.body.appendChild(row);
+  document.documentElement.classList.toggle('no-gap', row.scrollHeight !== 1);
+  document.body.removeChild(row);
+}
+
 function listenToHands() {
   const area = $('hand');
   let finger = null, x = 0, y = 0, time = 0, turned = 0;
 
+  if (!window.PointerEvent) speakPointer(area);
   area.addEventListener('pointerdown', event => {
     if (finger !== null || (event.pointerType === 'mouse' && event.button !== 0) || !stage.onGlobe(event.clientX, event.clientY)) return;
     finger = event.pointerId;
@@ -313,6 +338,7 @@ function apologize(error) {
 }
 
 async function begin() {
+  checkGap();
   const canvas = $('globe');
   try {
     globe = new Globe(canvas);

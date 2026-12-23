@@ -80,7 +80,7 @@ def save(picture, name, quality=84):
     path = os.path.join(TARGET, name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     image = Image.fromarray((np.clip(picture, 0, 1) * 255 + .5).astype(np.uint8))
-    more = {'optimize': True, 'progressive': True, 'subsampling': 0 if quality > 88 else 2} if name.endswith('.jpg') else {'method': 6}
+    more = {'optimize': True, 'progressive': True, 'subsampling': 0 if quality > 88 else 2} if name.endswith('.jpg') else {'method': 6} if name.endswith('.webp') else {'optimize': True}
     image.save(path, quality=quality, **more)
     print(name, image.size, os.path.getsize(path) // 1024, 'KB')
 
@@ -152,8 +152,8 @@ def bubu():
             cut[..., :3] = display(linear(cut[..., :3]) * EVENING * .95)
         name = 'bubu' + ('-evening' if evening else '')
         save(cut, name + '.webp', 86)
-        Image.fromarray((cut * 255 + .5).astype(np.uint8)).resize((500, int(500 * cut.shape[0] / cut.shape[1])), Image.LANCZOS) \
-            .quantize(200, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG).save(os.path.join(TARGET, name + '.png'), optimize=True)
+        # For browsers without webp.
+        save(cv2.resize(cut, (480, int(480 * cut.shape[0] / cut.shape[1])), interpolation=cv2.INTER_AREA), name + '.png')
         if not evening:
             print('part of the render: left .10, top .06, right 1.0, bottom .86; ratio', cut.shape[1] / cut.shape[0])
 

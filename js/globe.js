@@ -1,6 +1,8 @@
 /**
  * @file Draws the globe with plain WebGL 1, so that old phones and laptops can do it too.
  *
+ * The fragment shaders use only mediump: old phones have nothing better there.
+ *
  * All the light in the village was computed by Blender and saved in two pictures (the day and the
  * lamps); here they are only mixed. The glass is one square with a thin edge. The room and the
  * table are ordinary pictures under this canvas (see stage.js), so only the area of the globe is
@@ -33,14 +35,14 @@ vec4 project(vec3 p) {
 const SOLID_V = `${COMMON}
 attribute vec3 spot; attribute vec2 look; attribute vec3 normal; attribute float phase; attribute vec2 place;
 uniform mat3 pose; uniform vec3 middle; uniform float size, lift, lens;
-varying vec2 uv; varying vec2 kind; varying vec3 n; varying float twinkle; varying vec3 eye;
+varying vec2 uv; varying vec2 kind; varying vec3 n; varying float twinkle; varying float deep;
 void main() {
   vec3 p = pose * vec3(spot.x * size, spot.y * size + lift, spot.z * size);
   // The water and the curved glass enlarge what is in the middle, but not the edge of the snow.
   float far = dot(p.xy, p.xy) / ${(GLASS * GLASS).toFixed(3)};
   p.xy *= 1.0 + lens * max(0.0, 1.0 - far) * smoothstep(0.0, 2.2, spot.y * size);
   p += middle;
-  uv = place; kind = look; n = pose * normal; twinkle = phase * 6.283; eye = p;
+  uv = place; kind = look; n = pose * normal; twinkle = phase * 6.283; deep = clamp(0.5 - p.z * 0.09, 0.0, 1.0);
   gl_Position = project(p);
 }`;
 
@@ -49,7 +51,7 @@ precision mediump float;
 uniform sampler2D day, lamps, mirror;
 uniform float evening, time, haze, shiny, gain;
 uniform vec3 dusk;
-varying vec2 uv; varying vec2 kind; varying vec3 n; varying float twinkle; varying highp vec3 eye;
+varying vec2 uv; varying vec2 kind; varying vec3 n; varying float twinkle; varying float deep;
 void main() {
   vec3 m = normalize(n);
   vec3 a = texture2D(day, uv).rgb; a *= a;
@@ -61,13 +63,13 @@ void main() {
   vec3 lit = b * mix(0.05, 2.4, evening);
   vec3 color = daylight + lit * (1.0 - glow) + glow * mix(a * 0.55, b * 1.5, evening);
   float small = step(0.01, kind.y) * (1.0 - glow);
-  color += small * a * (0.35 + 0.65 * evening) * (1.1 + 0.9 * sin(time * 2.6 + twinkle));
+  color += small * a * (0.35 + 0.65 * evening) * (1.1 + 0.9 * sin(time + twinkle));
   vec3 r = reflect(vec3(0.0, 0.0, -1.0), m);
   vec2 at = vec2(0.5 + atan(r.x, -r.z) * 0.1592, 0.5 - asin(clamp(r.y, -1.0, 1.0)) * 0.3183);
   vec3 seen = texture2D(mirror, at).rgb; seen *= seen;
   float rim = pow(1.0 - max(0.0, m.z), 3.0);
   color += seen * kind.x * shiny * (0.10 + 0.5 * rim) * mix(1.0, 0.3, evening);
-  color = mix(color, mix(vec3(0.62, 0.74, 0.86), vec3(0.06, 0.09, 0.17), evening), haze * clamp(0.5 - eye.z * 0.09, 0.0, 1.0));
+  color = mix(color, mix(vec3(0.62, 0.74, 0.86), vec3(0.06, 0.09, 0.17), evening), haze * deep);
   gl_FragColor = vec4(sqrt(color), 1.0);
 }`;
 
@@ -99,7 +101,7 @@ void main() {
  */
 const FRONT_F = `
 precision mediump float;
-uniform float evening; uniform highp vec3 up; varying vec2 at;
+uniform float evening; uniform vec3 up; varying vec2 at;
 void main() {
   float r = length(at);
   float edge = 1.0 - smoothstep(0.985, 1.005, r);
@@ -340,7 +342,7 @@ export class Globe {
     this.use(this.solid);
     this.gl.uniformMatrix3fv(this.solid.pose, false, pose);
     this.bind(2, 'mirror', this.solid.mirror);
-    if (time !== undefined) this.gl.uniform1f(this.solid.time, time);
+    if (time !== undefined) this.gl.uniform1f(this.solid.time, time * 2.6 % (2 * Math.PI));
   }
 
   /**

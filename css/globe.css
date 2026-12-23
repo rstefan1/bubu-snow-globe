@@ -17,7 +17,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-body { position: fixed; inset: 0; width: 100%; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+body { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 button, a { font: inherit; color: inherit; touch-action: manipulation; }
 button { cursor: pointer; }
 img { display: block; -webkit-user-drag: none; }
@@ -26,19 +26,19 @@ img { display: block; -webkit-user-drag: none; }
 
 /* --- the picture --- */
 #room { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-#room img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#room img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
 #room img:not([src]) { visibility: hidden; }
 #room-evening, #bubu-evening { opacity: 0; transition: opacity .8s; }
 [data-light="evening"] #room-evening, [data-light="evening"] #bubu-evening { opacity: 1; }
 [data-light="evening"] #bubu-day { opacity: 0; transition: opacity .01s .8s; }
 #globe { position: absolute; pointer-events: none; opacity: 0; transition: opacity .7s; }
 .is-ready #globe { opacity: 1; }
-#hand { position: absolute; inset: 0; touch-action: none; }
+#hand { position: absolute; top: 0; right: 0; bottom: 0; left: 0; touch-action: none; }
 #hand.is-over { cursor: -webkit-grab; cursor: grab; }
 #hand.is-holding { cursor: -webkit-grabbing; cursor: grabbing; }
 
 #bubu { position: absolute; padding: 0; border: 0; background: none; pointer-events: none; }
-#bubu img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#bubu img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
 #bubu img:not([src]) { visibility: hidden; }
 /* Only her body answers to the finger, not her shadow. */
 #bubu::after { content: ""; position: absolute; left: 4%; top: 8%; width: 60%; height: 84%; pointer-events: auto; }
@@ -77,7 +77,7 @@ nav .is-main { background: var(--red); color: #fff; box-shadow: 0 4px 0 var(--re
 nav [aria-pressed="true"] { background: #24573a; color: #fff; box-shadow: 0 4px 0 #143a25, 0 8px 18px #0005; }
 
 /* --- Bubu's words --- */
-#bubble { position: absolute; left: var(--edge); top: calc(var(--high) + 58px); width: max(190px, min(330px, calc(50vw - var(--cm) * 5.4 - var(--edge)))); padding: 14px 17px 15px; border-radius: 20px; background: var(--paper); box-shadow: 0 6px 22px #0005; }
+#bubble { position: absolute; left: var(--edge); top: calc(var(--high) + 58px); width: 260px; width: max(190px, min(330px, calc(50vw - var(--cm) * 5.4 - var(--edge)))); padding: 14px 17px 15px; border-radius: 20px; background: var(--paper); box-shadow: 0 6px 22px #0005; }
 #bubble::after { content: ""; position: absolute; left: 42%; bottom: -15px; border: 16px solid transparent; border-top-color: var(--paper); border-bottom: 0; }
 #bubble img { display: none; }
 #bubble p { margin: 0; font-size: 18px; text-wrap: pretty; }
@@ -98,8 +98,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: 18px; }
 .thing span { display: flex; align-items: center; justify-content: center; min-height: 34px; padding: 3px 5px; }
 .thing :checked ~ img { opacity: 1; }
 .thing :checked ~ span { background: #24573a; color: #fff; }
-.thing::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px #dccba9; }
-.thing.is-on::after, .thing:has(:checked)::after { box-shadow: inset 0 0 0 4px #24573a; }
+.thing::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px #dccba9; }
+.thing:has(:checked)::after { box-shadow: inset 0 0 0 4px #24573a; }
 .choice__strip { display: flex; gap: 7px; }
 .choice__item { flex: 1; cursor: pointer; }
 .choice__item span { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 6px; border-radius: 14px; background: #efe3cb; font-weight: 700; font-size: 16px; }
@@ -117,7 +117,7 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: 18px; }
 #sorry img { margin: 0 auto; max-height: 30vh; width: auto; }
 #sorry h2 { margin: 8px 0; font-size: 24px; }
 #sorry button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 16px; background: var(--red); color: #fff; font-weight: 700; }
-.no-script { position: absolute; inset: 40% 10% auto; padding: 16px; border-radius: 16px; background: var(--paper); text-align: center; }
+.no-script { position: absolute; top: 40%; right: 10%; left: 10%; padding: 16px; border-radius: 16px; background: var(--paper); text-align: center; }
 
 /* --- upright phones and tablets --- */
 [data-shape="tall"] #bubble { left: 50%; right: auto; transform: translateX(-50%); width: min(calc(100vw - 2 * var(--edge)), 560px); display: grid; grid-template-columns: 58px 1fr; column-gap: 12px; align-items: center; padding: 11px 15px 12px 11px; }
@@ -166,3 +166,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: 18px; }
   .thing img { height: 60px; }
   .choice { margin-bottom: 10px; }
 }
+
+/* --- Safari before 14.1 has no `gap` in rows: js/main.js marks it --- */
+.no-gap nav button, .no-gap .choice__item { margin: 0 4px 6px; }
+.no-gap nav svg, .no-gap .pill svg { margin: 0 6px; }
+.no-gap .choice__item { margin: 0 3px; }
