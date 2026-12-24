@@ -1,30 +1,49 @@
 # Globul de zăpadă al lui Bubu
 
-A static page with a snow globe on a table laid for Christmas, next to Bubu, the plush ladybug. Children turn
-the globe, turn it over and shake it, watch the flakes fall and decorate the inside. No build step, no
-libraries, no external requests. Runs on phones, tablets and laptops, also old ones (WebGL 1).
+**A snow globe for children, to turn, shake and decorate in the browser.**
 
-## Run locally
+The globe stands on a table laid for Christmas, next to Bubu, the plush ladybug, with a village from Bucovina inside.
+Children turn it, turn it over, shake it and watch the snow fall. The page is in Romanian.
+
+![Bubu next to the snow globe, by day](docs/day.jpg)
+
+| | |
+|---|---|
+| ![The globe in the evening, with lit windows and Santa's sleigh in the sky](docs/evening.jpg) | ![The panel where the child decorates the globe](docs/decorate.jpg) |
+
+## Highlights
+
+- **A globe that feels real.** It leans, turns over and fills with snow; on a phone, it follows the movement of the hand.
+- **Decorated by the child**: figurines, day or evening, the colour and the number of the flakes.
+- **A surprise in the evening**, for those who watch the sky.
+- **Works on phones, tablets and laptops, old ones too.** It needs only WebGL 1 and gets lighter by itself on slow devices.
+- **No dependencies and no build step.** Plain HTML, CSS, JavaScript and WebGL.
+- **Private.** No accounts, no tracking and no outside requests; the choices stay in the browser.
+
+## Getting started
+
+You need Python 3, only to serve the files. There is nothing to install or build.
 
 ```sh
-python3 serve.py        # http://localhost:8000/
+git clone https://github.com/rstefan1/bubu-snow-globe.git
+cd bubu-snow-globe
+python3 serve.py
 ```
 
-`?slab` in the address shows what weak devices get (smaller pictures, fewer flakes), `?debug` exposes
-`window.globeDebug`.
+Open <http://localhost:8000>. To play on a phone or tablet in the same network, run `python3 serve.py 8000 0.0.0.0`
+and open `http://<your computer's address>:8000` on it.
 
-## Play
+### Controls
 
-| | mouse and keys | finger | phone |
+| Action | Mouse and keyboard | Finger | Moving the phone |
 |---|---|---|---|
-| turn | drag sideways, ← → | drag sideways | turn around with it |
-| lean, turn over | drag down or up, ↑ ↓, „Răstoarnă” | drag down or up, „Răstoarnă” | lean it |
-| shake | Space, „Scutură” | „Scutură” | shake it |
-| look nearer | wheel, + −, „Mai aproape” | pinch, „Mai aproape” | – |
+| Turn | drag sideways, <kbd>←</kbd> <kbd>→</kbd> | drag sideways | turn around with it |
+| Lean, turn over | drag up or down, <kbd>↑</kbd> <kbd>↓</kbd>, "Răstoarnă" | drag up or down, "Răstoarnă" | lean it |
+| Shake | <kbd>Space</kbd>, "Scutură" | "Scutură" | shake it |
+| Look nearer | wheel, <kbd>+</kbd> <kbd>−</kbd>, "Mai aproape" | pinch, "Mai aproape" | – |
 
-The movement of the phone starts by itself. Browsers allow it only on HTTPS, and Safari on iPhone and iPad only after a
-tap: there the button „Fă telefonul glob!” appears, until it is pressed. The full screen button is hidden on iPhones,
-which have no full screen for pages.
+Browsers allow the movement of the phone only over HTTPS, so it does not work from a local server opened on a phone.
+Safari on iPhone and iPad also asks for a tap on "Fă telefonul glob!".
 
 ## How it works
 
@@ -43,7 +62,9 @@ which have no full screen for pages.
 - The things in the globe are few and big, so that they are clear on a small phone.
 - The choices are kept in the browser (`bubu-snow-globe:v1`).
 
-```
+## Project structure
+
+```text
 index.html, css/globe.css
 js/scenes.js     the scenes and the choices (content only)
 js/main.js       files, buttons, the loop
@@ -59,7 +80,20 @@ js/options.js    the panel „Decorează”
 assets/          made by tools/render
 ```
 
-## A new scene
+## Development
+
+There is nothing to compile: edit a file and reload the page. `?slab` in the address shows what weak devices get, and
+`?debug` exposes the page as `window.globeDebug`.
+
+`python3 tests/pace.py` checks that the picture gets lighter on a slow device and sharp again on a fast one. It needs
+[Playwright](https://playwright.dev/python/):
+
+```sh
+pip install playwright
+playwright install chromium
+```
+
+### Adding a scene
 
 1. Copy `tools/render/village.py`, model the new place, and run it in Blender for the scene and for its figurines, then
    once more for each with `light`, which makes the `-small` models.
@@ -69,13 +103,12 @@ assets/          made by tools/render
 The renders use the free (CC0) models, textures and panoramas of Poly Haven, kept outside this repository in
 `~/.cache/bubu-render`.
 
-## Add it to the village
+## License
 
-In `lumea-lui-bubu`:
+- **Code**, including the sound effects it makes: [MIT](LICENSE).
+- **Pictures, 3D models and texts:** [CC BY-NC-ND 4.0](LICENSE-CONTENT.txt). They may be shared with attribution, but not
+  sold or published in a modified form.
+- **Not covered:** the likeness of Bubu, which is based on a commercially sold plush toy; and the
+  CC0 materials of Poly Haven used in the renders.
 
-```sh
-git submodule add https://github.com/rstefan1/bubu-snow-globe.git snow-globe
-git config -f .gitmodules submodule.snow-globe.branch master
-```
-
-then add a building with `url: "snow-globe/"` in `data/places.js`.
+Created by Robert Ștefan.
